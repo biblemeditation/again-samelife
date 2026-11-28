@@ -9,6 +9,7 @@ import placeholder from './placeholder.js';
 import sight from './sight.js';
 import hearing from './hearing.js';
 import mobility from './mobility.js';
+import develop from './develop.js';
 
 export const STEPS = ['intro', 'skill', 'barrier', 'design', 'replay', 'helped', 'reveal'];
 export const STEP_LABELS = {
@@ -21,7 +22,7 @@ export const STEP_LABELS = {
   reveal: '알아두기',
 };
 
-const MODULES = { sight, hearing, mobility };
+const MODULES = { sight, hearing, mobility, develop };
 export function registerChapterModule(id, mod) { MODULES[id] = mod; }
 
 const sessions = new Map();
@@ -48,7 +49,7 @@ export function chapterScene(ctx) {
 
   if (step === 'intro' || !sessions.has(chapterId)) {
     const rng = createRng((ctx.store.progress.seed + CHAPTERS.indexOf(chapter)) >>> 0);
-    sessions.set(chapterId, { persona: drawPersona(chapter, rng), selected: [], result: null, ox: null });
+    sessions.set(chapterId, { persona: drawPersona(chapter, rng), selected: [], result: null, ox: null, scratch: {} });
   }
   const session = sessions.get(chapterId);
   const completed = ctx.store.progress.completed;
@@ -60,6 +61,7 @@ export function chapterScene(ctx) {
     get selected() { return session.selected; },
     get result() { return session.result; },
     get ox() { return session.ox; },
+    get scratch() { return session.scratch; },
     isLast: remainingAfter.length === 0,
     art: artProvider,
     setSelected(ids) { session.selected = ids; },

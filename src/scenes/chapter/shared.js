@@ -154,7 +154,7 @@ export function renderReplayFallback(ctx, api) {
   const { chapter } = api;
   const result = api.result ?? { outcome: 'blocked', features: [], missing: [] };
   const missingCards = result.missing
-    .map((f) => chapter.cards.find((c) => c.quality === 'good' && (c.features ?? []).includes(f))?.title)
+    .map((f) => chapter.featureLabels?.[f] ?? chapter.cards.find((c) => c.quality === 'good' && (c.features ?? []).includes(f))?.title)
     .filter(Boolean);
   ctx.root.append(h('div', { class: 'panel stack replay__fallback' },
     narration([chapter.outcomes[result.outcome]]),
