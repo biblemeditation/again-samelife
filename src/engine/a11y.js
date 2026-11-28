@@ -29,10 +29,29 @@ export function timerMs(baseMs, settings) {
   return baseMs;
 }
 
-export function applySettings(settings, root = document.documentElement) {
+/**
+ * Mirrors settings onto <html>. The host page (e.g. claude.ai) may set data-theme itself;
+ * "auto" only undoes a theme the game set, and the host's value is restored.
+ */
+export function applySettings(settings, root = document.documentElement, mql) {
   root.setAttribute('data-text-size', settings.textSize);
   root.setAttribute('data-contrast', settings.contrast);
-  if (settings.theme === 'auto') root.removeAttribute('data-theme');
-  else root.setAttribute('data-theme', settings.theme);
-  root.setAttribute('data-reduced-motion', String(isReducedMotion(settings)));
+  const ours = root.getAttribute('data-theme-source') === 'game';
+  if (settings.theme === 'auto') {
+    if (ours) {
+      const host = root.getAttribute('data-theme-host');
+      if (host) root.setAttribute('data-theme', host);
+      else root.removeAttribute('data-theme');
+      root.removeAttribute('data-theme-source');
+      root.removeAttribute('data-theme-host');
+    }
+  } else {
+    if (!ours) {
+      const host = root.getAttribute('data-theme');
+      if (host) root.setAttribute('data-theme-host', host);
+    }
+    root.setAttribute('data-theme', settings.theme);
+    root.setAttribute('data-theme-source', 'game');
+  }
+  root.setAttribute('data-reduced-motion', String(isReducedMotion(settings, mql)));
 }

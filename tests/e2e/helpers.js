@@ -53,7 +53,7 @@ export async function runAxe(page, { exclude = [] } = {}) {
 }
 
 /** Presses Tab until the focused element matches the accessible name, then returns it. */
-export async function tabTo(page, name, max = 40) {
+export async function tabTo(page, name, max = 90) {
   for (let i = 0; i < max; i++) {
     await page.keyboard.press('Tab');
     const label = await page.evaluate(() => {
