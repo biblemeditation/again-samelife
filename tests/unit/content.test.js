@@ -185,3 +185,11 @@ test('hearing copy fits both variants', async () => {
   assert.doesNotMatch(`${step3.sign} ${step3.relay}`, /농인이라/);
   assert.doesNotMatch(hearing.scenes.barrier.late, /두 번/);
 });
+
+test('the game never names the reference site or "80억"', async () => {
+  const hits = [];
+  for (const f of await allSrc()) {
+    for (const lit of stringLiterals(await readFile(f, 'utf8'))) if (/80억|1in8b|8 billion/i.test(lit)) hits.push(`${f}: ${lit.slice(0, 40)}`);
+  }
+  assert.deepEqual(hits, []);
+});
