@@ -3,8 +3,8 @@ import { h } from '../../engine/dom.js';
 import { timerMs } from '../../engine/a11y.js';
 import { createRng } from '../../engine/rng.js';
 import { buildCalls, judgeStand, isMissed } from '../../logic/waiting-room.js';
-import { button, narration } from '../../ui/widgets.js';
-import { renderReplayFallback, isIndependent } from './shared.js';
+import { button, narration, celebrate } from '../../ui/widgets.js';
+import { renderReplayFallback, isIndependent, voice } from './shared.js';
 
 const TICK = 250;
 const WAVES = '((( ～～～ )))';
@@ -119,7 +119,7 @@ function barrier(ctx, api) {
     const text = { early: copy.early, late: copy.late, correct: copy.lucky }[kind];
     stage.replaceChildren(h('div', { class: 'barrier__end stack-lg' },
       h('p', { class: 'lead', tabindex: '-1', text }),
-      narration([copy.reflection], { label: '한결 씨의 말' }),
+      voice(api, [copy.reflection]),
       h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())),
     ));
     stage.querySelector('.lead').focus();
@@ -184,7 +184,7 @@ function replay(ctx, api) {
     clearInterval(interval);
     interval = null;
     ctx.sfx?.play('success');
-    success.replaceChildren(narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+    success.replaceChildren(celebrate(), narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
     success.hidden = false;
     success.querySelector('button').focus();
   }

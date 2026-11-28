@@ -29,15 +29,21 @@ const sessions = new Map();
 let artProvider = null;
 export function setArtProvider(fn) { artProvider = fn; }
 
-function progressHeader(chapter, index) {
+export const ORDINALS = ['첫 번째', '두 번째', '세 번째', '네 번째'];
+
+/** The band at the top of every step: whose day it is, which step, and tactile-paving progress. */
+function sceneBanner(chapter, index, ordinal) {
   const n = index + 1;
-  return h('div', { class: 'progress' },
-    h('p', { class: 'progress__label', text: `${chapter.label} · ${n}/7 ${STEP_LABELS[STEPS[index]]}` }),
+  return h('div', { class: 'scene-banner' },
+    artProvider ? h('div', { class: 'scene-banner__avatar' }, artProvider(chapter.persona.portrait)) : null,
+    h('div', { class: 'scene-banner__text' },
+      h('p', { class: 'scene-banner__chapter' }, `${ordinal} 하루 · ${chapter.persona.name} · ${chapter.label}`),
+      h('p', { class: 'scene-banner__step progress__label', text: `${n}/7 · ${STEP_LABELS[STEPS[index]]}` })),
     h('div', {
       class: 'progress__bar', role: 'progressbar', 'aria-label': '이 하루의 진행',
       'aria-valuemin': '1', 'aria-valuemax': '7', 'aria-valuenow': String(n),
       'aria-valuetext': `7단계 중 ${n}단계, ${STEP_LABELS[STEPS[index]]}`,
-    }, STEPS.map((_, i) => h('span', { class: `progress__seg${i <= index ? ' is-done' : ''}` }))),
+    }, STEPS.map((_, i) => h('span', { class: `progress__seg${i <= index ? ' is-done' : ''}${i === index ? ' is-current' : ''}` }))),
   );
 }
 
@@ -54,6 +60,7 @@ export function chapterScene(ctx) {
   const session = sessions.get(chapterId);
   const completed = ctx.store.progress.completed;
   const remainingAfter = CHAPTERS.filter((c) => c.id !== chapterId && !completed.includes(c.id));
+  const ordinal = ORDINALS[Math.min(completed.filter((id) => id !== chapterId).length, 3)];
 
   const api = {
     chapter,
@@ -63,6 +70,7 @@ export function chapterScene(ctx) {
     get ox() { return session.ox; },
     get scratch() { return session.scratch; },
     isLast: remainingAfter.length === 0,
+    ordinal,
     art: artProvider,
     setSelected(ids) { session.selected = ids; },
     setResult(r) { session.result = r; },
@@ -85,7 +93,7 @@ export function chapterScene(ctx) {
   };
 
   ctx.setTitle(`${chapter.label} · ${STEP_LABELS[step]}`);
-  const section = h('section', { class: `scene chapter chapter--${chapterId} step--${step}` }, progressHeader(chapter, index));
+  const section = h('section', { class: `scene chapter chapter--${chapterId} step--${step}` }, sceneBanner(chapter, index, ordinal));
   if (step === 'skill' || step === 'barrier' || step === 'replay') section.append(skipButton(() => api.next()));
   ctx.root.append(section);
 

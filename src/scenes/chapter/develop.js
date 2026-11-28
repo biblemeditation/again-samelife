@@ -3,8 +3,8 @@ import { h } from '../../engine/dom.js';
 import { timerMs } from '../../engine/a11y.js';
 import { evaluate } from '../../logic/solutions.js';
 import { scoreRewrite, rewriteFeatures } from '../../logic/notice.js';
-import { button, narration } from '../../ui/widgets.js';
-import { renderReplayFallback, isIndependent } from './shared.js';
+import { button, narration, celebrate } from '../../ui/widgets.js';
+import { renderReplayFallback, isIndependent, voice } from './shared.js';
 
 // ── Skill: cafe orders ──────────────────────────────────────
 function skill(ctx, api) {
@@ -14,7 +14,7 @@ function skill(ctx, api) {
   const cups = h('div', { class: 'actions orders__cups' });
   const hint = h('p', { class: 'orders__hint small', 'aria-live': 'polite' });
   const counter = h('p', { class: 'small muted', 'aria-live': 'polite' });
-  const finish = h('div', { class: 'stack', hidden: true }, narration([copy.done], { label: '다온 씨' }), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+  const finish = h('div', { class: 'stack', hidden: true }, voice(api, [copy.done]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
 
   function show() {
     const order = copy.orders[index];
@@ -104,7 +104,7 @@ function barrier(ctx, api) {
     clearInterval(tick);
     stage.replaceChildren(h('div', { class: 'barrier__end stack-lg' },
       h('p', { class: 'lead', tabindex: '-1', text }),
-      narration([copy.reflection], { label: '다온 씨의 말' }),
+      voice(api, [copy.reflection]),
       h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())),
     ));
     stage.querySelector('.lead').focus();
@@ -232,7 +232,7 @@ function replay(ctx, api) {
       if (!c.ok) { hint.textContent = copy.hint; ctx.sfx?.play('buzz'); return; }
       question.remove();
       ctx.sfx?.play('success');
-      success.replaceChildren(narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+      success.replaceChildren(celebrate(), narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
       success.hidden = false;
       success.querySelector('button').focus();
     }, { variant: 'secondary' }))),

@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const STYLE_FILES = ['styles/tokens.css', 'styles/base.css', 'styles/scenes.css'];
+const STYLE_FILES = ['styles/tokens.css', 'styles/base.css', 'styles/scenes.css', 'styles/components.css'];
 
 async function bundle(target) {
   const result = await build({

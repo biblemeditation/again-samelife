@@ -44,6 +44,7 @@ export function lotteryScene(ctx) {
         h('p', { class: 'lottery__pick' }, h('strong', { text: chapter.label }), ` · ${chapter.persona.name} 씨의 하루 「${chapter.title}」`),
         h('div', { class: 'actions' }, button(COPY.lottery.begin, () => ctx.go('chapter', { chapterId: pick, step: 'intro' }))),
       ].filter(Boolean));
+      result.className = `lottery__result panel chapter--${pick}`;
       result.hidden = false;
       ctx.sfx?.play('chime');
       ctx.announce(`뽑힌 하루: ${chapter.label}, ${chapter.persona.name} 씨의 하루`);

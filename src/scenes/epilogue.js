@@ -21,7 +21,7 @@ export function epilogueScene(ctx) {
   const artFor = ctx.art;
 
   const people = h('ul', { class: 'epilogue__people', role: 'list' },
-    model.people.map((p) => h('li', { class: 'epilogue__person' },
+    model.people.map((p) => h('li', { class: `epilogue__person chapter--${p.chapterId}` },
       artFor ? h('div', { class: 'epilogue__art' }, artFor(chapterById(p.chapterId).persona.portrait)) : null,
       h('span', { class: 'epilogue__name', text: p.name }),
       h('span', { class: 'small muted', text: p.label }),

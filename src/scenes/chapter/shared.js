@@ -4,19 +4,22 @@ import { FACTS } from '../../content/facts.js';
 import { toggleCard, evaluate, helpedPeople } from '../../logic/solutions.js';
 import { button, narration, factCard, personaCard } from '../../ui/widgets.js';
 
-const ORDINALS = ['첫 번째', '두 번째', '세 번째', '네 번째'];
 const QUALITY = {
   good: { label: '문턱이 낮아져요', cls: 'good' },
   partial: { label: '절반의 해결', cls: 'partial' },
   bad: { label: '문턱은 그대로예요', cls: 'bad' },
 };
 
+/** The persona speaking in their own voice, with their face. */
+export function voice(api, lines) {
+  return narration(lines, { label: `${api.chapter.persona.name} 씨의 말`, avatar: api.art?.(api.chapter.persona.portrait) });
+}
+
 export function renderIntro(ctx, api) {
   const { chapter } = api;
-  const ordinal = ORDINALS[Math.min(ctx.store.progress.completed.length, 3)];
   const personaSection = h('div', { class: 'stack-lg intro__persona', hidden: true },
     personaCard(chapter, api.persona, { art: api.art?.(chapter.persona.portrait, { label: `${chapter.persona.name} 일러스트` }) }),
-    narration(chapter.intro.lines, { label: `${chapter.persona.name}의 말` }),
+    voice(api, chapter.intro.lines),
     h('div', { class: 'actions' }, button('하루 시작하기', () => api.next())),
   );
   const answerNote = h('p', { class: 'small muted', 'aria-live': 'polite' });
@@ -33,7 +36,6 @@ export function renderIntro(ctx, api) {
   const no = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', on: { click: () => choose(false) } }, '아니다');
 
   ctx.root.append(
-    h('p', { class: 'eyebrow', text: `${ordinal} 하루 · ${chapter.label}` }),
     h('h2', { class: 'display chapter__title', text: chapter.title }),
     h('div', { class: 'panel stack ox', role: 'group', 'aria-labelledby': `ox-${chapter.id}` },
       h('h3', { id: `ox-${chapter.id}`, class: 'h3', text: '먼저, 하나만 맞혀 볼까요?' }),
@@ -136,11 +138,14 @@ export function renderReveal(ctx, api) {
   else if (choice !== null && choice !== undefined) verdict = '많은 사람이 그렇게 생각해요. 그래서 이 하루를 준비했어요.';
   ctx.root.append(
     h('h2', { class: 'h2', text: '알아두기' }),
-    h('div', { class: 'panel stack reveal__ox' },
-      h('p', { class: 'small muted', text: '처음 문제' }),
-      h('p', { class: 'ox__statement', text: `“${chapter.ox.statement}”` }),
-      h('p', { class: 'reveal__answer' }, h('strong', { text: `정답: ${answerText}` }), ` · ${verdict}`),
-      h('p', { text: chapter.ox.explanation }),
+    h('div', { class: 'panel reveal__ox' },
+      h('div', { class: `stamp stamp--${chapter.ox.answer ? 'o' : 'x'}`, 'aria-hidden': 'true', text: chapter.ox.answer ? 'O' : 'X' }),
+      h('div', { class: 'stack' },
+        h('p', { class: 'small muted', text: '처음 문제' }),
+        h('p', { class: 'ox__statement', text: `“${chapter.ox.statement}”` }),
+        h('p', { class: 'reveal__answer' }, h('strong', { text: `정답: ${answerText}` }), ` · ${verdict}`),
+        h('p', { text: chapter.ox.explanation }),
+      ),
     ),
     h('div', { class: 'facts' }, chapter.reveal.factIds.map((id) => factCard(FACTS[id]))),
     h('aside', { class: 'etiquette panel', 'aria-labelledby': `etiquette-${chapter.id}` },

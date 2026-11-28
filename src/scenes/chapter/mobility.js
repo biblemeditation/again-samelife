@@ -3,8 +3,8 @@ import { h } from '../../engine/dom.js';
 import { createRng } from '../../engine/rng.js';
 import { FACTS } from '../../content/facts.js';
 import { parseMap, createTrip, stepTrip, tripResult, describeSurroundings } from '../../logic/route.js';
-import { button, narration } from '../../ui/widgets.js';
-import { renderReplayFallback, isIndependent } from './shared.js';
+import { button, narration, celebrate } from '../../ui/widgets.js';
+import { renderReplayFallback, isIndependent, voice } from './shared.js';
 
 const GLYPH = { H: '집', G: '식당', B: '버스', b: '버스', E: '역', e: '역', S: '계단', P: '차', '#': '', '.': '' };
 const KIND = { H: 'home', G: 'goal', B: 'bus', b: 'bus', E: 'metro', e: 'metro', S: 'stairs', P: 'car', '#': 'building', '.': 'walk' };
@@ -99,7 +99,7 @@ function skill(ctx, api) {
   const copy = api.chapter.scenes.skill;
   const done = new Set();
   const results = h('div', { class: 'stack', 'aria-live': 'polite' });
-  const finish = h('div', { class: 'stack', hidden: true }, narration([copy.done], { label: '도현 씨의 말' }), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+  const finish = h('div', { class: 'stack', hidden: true }, voice(api, [copy.done]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
   ctx.root.append(
     h('h2', { class: 'h2', text: copy.heading }),
     h('p', { class: 'lead', text: copy.intro }),
@@ -140,7 +140,7 @@ function barrier(ctx, api) {
     ended = true;
     container.replaceChildren(h('div', { class: 'barrier__end stack-lg' },
       h('p', { class: 'lead', tabindex: '-1', text }),
-      narration([copy.reflection], { label: '도현 씨의 말' }),
+      voice(api, [copy.reflection]),
       h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())),
     ));
     container.querySelector('.lead').focus();
@@ -163,7 +163,7 @@ function replay(ctx, api) {
       ended = true;
       ctx.sfx?.play('success');
       const text = tripResult(trip) === 'on-time' ? chapter.outcomes.independent : copy.late;
-      success.replaceChildren(narration([text]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+      success.replaceChildren(celebrate(), narration([text]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
       success.hidden = false;
       success.querySelector('button').focus();
     },
