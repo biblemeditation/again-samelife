@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.superpowers/
+tests/e2e/__screens__/
