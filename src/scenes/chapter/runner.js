@@ -77,6 +77,7 @@ export function chapterScene(ctx) {
         onsetKey: session.persona.onsetKey,
         selectedCards: session.selected,
         outcome: session.result?.outcome ?? 'blocked',
+        features: session.result?.features ?? [],
       });
       sessions.delete(chapterId);
       ctx.go(remainingAfter.length ? 'lottery' : 'epilogue');

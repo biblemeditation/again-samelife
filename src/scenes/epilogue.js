@@ -8,11 +8,17 @@ import { epilogueModel } from '../logic/epilogue.js';
 import { drawShareCard, shareCardAlt, shareText } from '../ui/share-card.js';
 import { button, factCard } from '../ui/widgets.js';
 
-export function epilogueScene(ctx, { art } = {}) {
+/** Splits the closing line after its first sentence, keeping the space (no regex lookbehind: older iOS). */
+function closingLines(text) {
+  const cut = text.indexOf('. ');
+  return cut === -1 ? [text] : [text.slice(0, cut + 2), text.slice(cut + 2)];
+}
+
+export function epilogueScene(ctx) {
   ctx.setTitle('엔딩');
   const { store, config } = ctx;
   const model = epilogueModel(store.progress, CHAPTERS);
-  const artFor = ctx.art ?? art;
+  const artFor = ctx.art;
 
   const people = h('ul', { class: 'epilogue__people', role: 'list' },
     model.people.map((p) => h('li', { class: 'epilogue__person' },
@@ -68,7 +74,7 @@ export function epilogueScene(ctx, { art } = {}) {
     h('section', { class: 'scene scene--epilogue' },
       h('p', { class: 'eyebrow', text: model.completedCount ? `${model.completedCount}명의 하루를 함께 살았어요` : '엔딩' }),
       model.completedCount ? people : null,
-      h('h2', { class: 'display epilogue__closing' }, COPY.epilogue.closing.split(/(?<=\. )/).map((line) => h('span', { class: 'line', text: line }))),
+      h('h2', { class: 'display epilogue__closing' }, closingLines(COPY.epilogue.closing).map((line) => h('span', { class: 'line', text: line }))),
       h('div', { class: 'panel stack' },
         h('h3', { class: 'h3', text: '내가 바꾼 세상' }),
         model.changes.length

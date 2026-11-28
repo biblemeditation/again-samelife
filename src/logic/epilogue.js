@@ -15,7 +15,9 @@ export function epilogueModel(progress, chapters) {
       const card = chapter.cards.find((c) => c.id === cardId);
       if (card && card.quality !== 'bad') changes.push(card.title);
     }
-    for (const person of helpedPeople(chapter, result.selectedCards ?? [])) helped.add(`${id}:${person.id}`);
+    const features = result.features ?? [];
+    for (const f of features) if (chapter.featureLabels?.[f]) changes.push(chapter.featureLabels[f]);
+    for (const person of helpedPeople(chapter, result.selectedCards ?? [], features)) helped.add(`${id}:${person.id}`);
   }
   return { completedCount: people.length, people, changes, helpedCount: helped.size };
 }

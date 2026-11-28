@@ -67,6 +67,7 @@ test('copy has closing line and five pledges', () => {
 test('findForbiddenTerms flags bare terms, allows quoted teaching', () => {
   assert.equal(findForbiddenTerms({ a: '장애를 극복한 사람' }).length, 1);
   assert.equal(findForbiddenTerms({ a: ['병을 앓는 중'] }).length, 1);
+  assert.equal(findForbiddenTerms('보통 사람에게는요').length, 1);
   assert.equal(findForbiddenTerms(["'장애우' 대신 '장애인'"]).length, 0);
   assert.equal(findForbiddenTerms(['‘정상인’ 대신 ‘비장애인’']).length, 0);
   assert.deepEqual(findForbiddenTerms({ a: { b: '장님' } })[0].path, 'a.b');
@@ -106,6 +107,11 @@ test('validateChapter catches broken references', () => {
   assert.ok(errors.some((e) => /no-such-fact/.test(e)));
 });
 
+test('validateChapter checks featureHelps references', () => {
+  const ch = { ...structuredClone(fixtureChapter), featureHelps: { voice: ['ghost'] } };
+  assert.ok(validateChapter(ch).some((e) => /ghost/.test(e)));
+});
+
 test('validateChapter enforces card mix and budget', () => {
   const noBad = structuredClone(fixtureChapter);
   noBad.cards[5].quality = 'partial';
@@ -113,4 +119,69 @@ test('validateChapter enforces card mix and budget', () => {
   const budget = structuredClone(fixtureChapter);
   budget.budget = 2;
   assert.ok(validateChapter(budget).some((e) => /budget/.test(e)));
+});
+
+
+import { readFile, readdir } from 'node:fs/promises';
+import pathMod from 'node:path';
+
+async function allSrc(dir = 'src') {
+  const out = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = pathMod.join(dir, e.name);
+    if (e.isDirectory()) out.push(...await allSrc(p));
+    else if (p.endsWith('.js')) out.push(p);
+  }
+  return out;
+}
+/** Pulls the contents of '…', "…" and `…` literals out of JS source. */
+function stringLiterals(code) {
+  const out = [];
+  const re = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
+  let m;
+  while ((m = re.exec(code))) out.push(m[1] ?? m[2] ?? m[3]);
+  return out;
+}
+
+test('string literal extractor sees quoted teaching as quoted', () => {
+  const lits = stringLiterals(`const a = "'장애우' 대신 '장애인'"; const b = '장애를 극복';`);
+  assert.equal(findForbiddenTerms(lits[0]).length, 0);
+  assert.equal(findForbiddenTerms(lits[1]).length, 1);
+});
+
+test('no forbidden terms in any string in src (scenes and logic included)', async () => {
+  const found = [];
+  for (const f of await allSrc()) {
+    if (f.endsWith('validate.js')) continue;
+    for (const lit of stringLiterals(await readFile(f, 'utf8'))) {
+      for (const hit of findForbiddenTerms(lit)) found.push(`${f}: ${hit.term} — ${hit.excerpt}`);
+    }
+  }
+  assert.deepEqual(found, []);
+});
+
+test('every percentage in chapter copy is backed by a fact the chapter cites', () => {
+  for (const c of CHAPTERS) {
+    const cited = new Set([c.ox.factId, ...c.reveal.factIds, ...c.cards.map((card) => card.factId).filter(Boolean)]);
+    const factText = [...cited].map((id) => `${FACTS[id].short} ${FACTS[id].text}`).join(' ');
+    const strings = JSON.stringify({ ...c, scenes: { ...c.scenes, map: [] } });
+    for (const pct of strings.match(/\d+(?:\.\d+)?%/g) ?? []) assert.ok(factText.includes(pct), `${c.id}: ${pct} not in cited facts`);
+  }
+});
+
+test('lottery note names every legal type the game does not play', () => {
+  const note = COPY.lottery.otherTypesNote;
+  for (const t of REGISTRY.types.filter((x) => !x.chapter)) {
+    const stem = t.label.replace(/장애$/, '');
+    assert.ok(note.includes(stem), `missing ${t.label}`);
+  }
+  assert.doesNotMatch(note, /뇌병변[^.]*잘 보이지 않는/);
+});
+
+test('hearing copy fits both variants', async () => {
+  const { hearing } = await import('../../src/content/chapters/hearing.js');
+  for (const o of hearing.persona.onsets) assert.doesNotMatch(o.label, /때부터 듣지 못했어요|청력을 잃었어요/);
+  const step3 = hearing.scenes.skill.steps[2].choices[0];
+  assert.doesNotMatch(`${step3.sign} ${step3.relay}`, /농인이라/);
+  assert.doesNotMatch(hearing.scenes.barrier.late, /두 번/);
 });

@@ -55,7 +55,9 @@ test('barrier shows the dense notice with noise and ends with the reflection', a
   try {
     await toSkill(page);
     await skip(page, 'barrier');
+    await page.getByRole('button', { name: '안내문 앞에 서기' }).click();
     assert.match(await page.textContent('.notice-board'), /무정차 통과하오니/);
+    assert.equal((await page.textContent('.notice__timer')).trim(), '');
     assert.ok(await page.locator('.overload__item').count() >= 4);
     await page.getByRole('button', { name: '과부하 표현 줄이기' }).click();
     assert.equal(await page.locator('.overload.is-reduced').count(), 1);
@@ -77,6 +79,7 @@ test('reduced motion renders overlays without animation', async () => {
     assert.equal(await page.getAttribute('html', 'data-reduced-motion'), 'true');
     await toSkill(page);
     await skip(page, 'barrier');
+    await page.getByRole('button', { name: '안내문 앞에 서기' }).click();
     const names = await page.$$eval('.overload__item', (els) => els.map((e) => getComputedStyle(e).animationName));
     assert.ok(names.length > 0 && names.every((n) => n === 'none'), names.join(','));
   } finally {
@@ -110,7 +113,8 @@ test('rewrite with all easiest picks leads to an independent replay', async () =
     assert.deepEqual(await runAxe(page), []);
     await page.getByRole('button', { name: '다음 장면으로' }).click();
     await page.waitForSelector('.step--helped');
-    assert.equal(await page.locator('.helped__item').count(), 2);
+    assert.equal(await page.locator('.helped__item').count(), 3);
+    assert.match(await page.textContent('.helped'), /급한 직장인/);
     assert.deepEqual(game.errors, []);
   } finally {
     await game.close();
@@ -130,6 +134,21 @@ test('two hard picks leave the notice missing', async () => {
     await page.waitForSelector('.step--replay');
     assert.match(await page.textContent('.step--replay'), /빠진 것/);
     assert.match(await page.textContent('.step--replay'), /쉬운 말로 고쳐 쓴 안내문/);
+  } finally {
+    await game.close();
+  }
+});
+
+test('the notice time limit is announced and counted down', async () => {
+  const game = await openGame(server, '?seed=2&start=develop');
+  const { page } = game;
+  try {
+    await toSkill(page);
+    await skip(page, 'barrier');
+    assert.equal(await page.isVisible('.notice-board'), false);
+    assert.match(await page.textContent('.step--barrier'), /20초/);
+    await page.getByRole('button', { name: '안내문 앞에 서기' }).click();
+    assert.match(await page.textContent('.notice__timer'), /남은 시간 \d+초/);
   } finally {
     await game.close();
   }

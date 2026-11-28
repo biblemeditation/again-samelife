@@ -22,6 +22,7 @@ function tripView(ctx, chapter, { features, lowFloorRate, rng, onChange }) {
   const legend = chapter.scenes.legend;
   let trip = createTrip(map, { features });
   let busFactShown = false;
+  let logShown = 0;
 
   const grid = h('div', {
     class: 'map', tabindex: '0', role: 'group',
@@ -48,14 +49,18 @@ function tripView(ctx, chapter, { features, lowFloorRate, rng, onChange }) {
     const left = trip.deadline - trip.minute;
     clockEl.textContent = `${clock(trip.minute)} · ${left >= 0 ? `약속까지 ${left}분` : `${-left}분 늦었어요`}`;
     status.textContent = describeSurroundings(trip, map, legend);
-    log.replaceChildren(...trip.log.slice(-4).map((line) => h('p', { text: line })));
+    // Append only new lines: the log is a live region, so re-adding old lines would re-announce them.
+    for (const line of trip.log.slice(logShown)) log.append(h('p', { text: line }));
+    logShown = trip.log.length;
+    while (log.children.length > 4) log.firstElementChild.remove();
   }
   function act(action) {
     const before = trip;
     trip = stepTrip(trip, map, action, { rng, lowFloorRate });
     if (trip.pos !== before.pos && action.type === 'move') ctx.sfx?.play('step');
-    if (trip.log.length !== before.log.length && /계단 버스|고장|막고|계단이/.test(trip.log.at(-1))) ctx.sfx?.play('buzz');
-    if (!busFactShown && /계단 버스/.test(trip.log.at(-1) ?? '') && trip.log !== before.log) {
+    const last = trip.log.length !== before.log.length ? trip.log[trip.log.length - 1] : '';
+    if (/계단 버스|고장|막고|계단이/.test(last)) ctx.sfx?.play('buzz');
+    if (!busFactShown && /버스가 왔어요/.test(last)) {
       busFactShown = true;
       factSlot.append(h('p', { class: 'fact-chip' }, FACTS['lowfloor-bus'].short, h('span', { class: 'muted', text: ` (${FACTS['lowfloor-bus'].source.split(',')[0]}, ${FACTS['lowfloor-bus'].year})` })));
     }

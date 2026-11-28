@@ -101,3 +101,14 @@ test('settings and progress getters return copies', () => {
   assert.equal(s.settings.textSize, 'm');
   assert.deepEqual(s.progress.completed, []);
 });
+
+test('store drops malformed saved chapter results', () => {
+  const saved = JSON.stringify({ progress: { seed: 1, completed: ['sight', 'hearing'], results: {
+    sight: { variantId: 'blind', onsetKey: 'disease', selectedCards: {}, outcome: 'independent' },
+    hearing: { variantId: 'deaf-signer', onsetKey: 'congenital', selectedCards: ['board'], outcome: 'weird' },
+    mobility: { variantId: 'manual', onsetKey: 'accident', selectedCards: ['ramp'], outcome: 'independent', features: ['ramp'] },
+  } } });
+  const s = createStore({ storage: memoryStorage({ [STORAGE_KEY]: saved }) });
+  assert.deepEqual(Object.keys(s.progress.results), ['mobility']);
+  assert.deepEqual(s.progress.completed, []);
+});

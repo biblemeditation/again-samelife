@@ -54,7 +54,9 @@ function barrier(ctx, api) {
   const copy = chapter.scenes.barrier;
   const limit = timerMs(20000, ctx.store.settings);
   let timer = null;
+  let tick = null;
   let ended = false;
+  const timerText = h('p', { class: 'notice__timer', 'aria-hidden': 'true' });
   const overload = h('div', { class: 'overload', 'aria-hidden': 'true' },
     copy.noise.map((n, i) => h('span', { class: `overload__item overload__item--${i}`, text: n })));
   const reduceBtn = h('button', { class: 'btn btn--small btn--ghost', type: 'button', 'aria-pressed': 'false' }, copy.reduce);
@@ -69,18 +71,37 @@ function barrier(ctx, api) {
   const stage = h('div', { class: 'stack-lg' },
     h('p', { text: copy.setup }),
     h('div', { class: 'actions' }, reduceBtn),
+    timerText,
     station,
     h('div', { class: 'panel stack', role: 'group', 'aria-labelledby': 'develop-question' },
       h('h3', { id: 'develop-question', class: 'h3', text: copy.question }),
       h('div', { class: 'actions' }, copy.choices.map((c) => button(c.text, () => end(c.result), { variant: 'secondary' })))),
   );
-  ctx.root.append(h('h2', { class: 'h2', text: copy.heading }), stage);
-  if (Number.isFinite(limit)) timer = setTimeout(() => end(copy.timeout), limit);
+  const seconds = Math.round(limit / 1000);
+  const intro = h('div', { class: 'panel stack' },
+    h('p', { text: Number.isFinite(limit) ? `이 장면에는 ${seconds}초 제한 시간이 있어요. 설정에서 늘리거나 끌 수 있어요.` : '이 장면의 제한 시간은 꺼져 있어요.' }),
+    h('div', { class: 'actions' }, button('안내문 앞에 서기', start)));
+  stage.hidden = true;
+  ctx.root.append(h('h2', { class: 'h2', text: copy.heading }), intro, stage);
+
+  function start() {
+    intro.remove();
+    stage.hidden = false;
+    reduceBtn.focus();
+    if (!Number.isFinite(limit)) return;
+    const endsAt = Date.now() + limit;
+    const draw = () => { timerText.textContent = `남은 시간 ${Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))}초`; };
+    draw();
+    ctx.announce(`${seconds}초 안에 골라 주세요.`);
+    tick = setInterval(draw, 1000);
+    timer = setTimeout(() => end(copy.timeout), limit);
+  }
 
   function end(text) {
     if (ended) return;
     ended = true;
     clearTimeout(timer);
+    clearInterval(tick);
     stage.replaceChildren(h('div', { class: 'barrier__end stack-lg' },
       h('p', { class: 'lead', tabindex: '-1', text }),
       narration([copy.reflection], { label: '다온 씨의 말' }),
@@ -88,7 +109,7 @@ function barrier(ctx, api) {
     ));
     stage.querySelector('.lead').focus();
   }
-  return () => clearTimeout(timer);
+  return () => { clearTimeout(timer); clearInterval(tick); };
 }
 
 // ── Design: rewrite the notice, then one more change ────────

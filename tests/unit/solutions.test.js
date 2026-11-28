@@ -47,3 +47,10 @@ test('helpedPeople is unique and ordered', () => {
   const people = helpedPeople(ch, ['keypad', 'voice']);
   assert.deepEqual(people.map((p) => p.id), ['grandpa', 'tourist']);
 });
+
+test('helpedPeople adds people helped by non-card features', () => {
+  const ch = structuredClone(fx);
+  ch.featureHelps = { 'easy-notice': ['courier'] };
+  assert.deepEqual(helpedPeople(ch, [], ['easy-notice']).map((p) => p.id), ['courier']);
+  assert.deepEqual(helpedPeople(ch, [], []).map((p) => p.id), []);
+});

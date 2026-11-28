@@ -194,3 +194,30 @@ test('screen reader mode renders the phone as a real list without curtain', asyn
     await game.close();
   }
 });
+
+// With intentionalBarrierLabels off (certification mode) the running kiosk must pass every rule,
+// including Label in Name (WCAG 2.5.3, an axe "experimental" rule).
+test('certification mode: running barrier kiosk passes axe incl. label-in-name', async () => {
+  const game = await openGame(server, `?seed=${SEED_BLIND}&start=sight&timers=off`, { initScript: () => { window.__SAME_DAY_FORCE_LABELS__ = true; } });
+  const { page } = game;
+  const k = page.locator('.kiosk');
+  const all = [];
+  const scan = async () => {
+    all.push(...await runAxe(page));
+    all.push(...await runAxe(page, { rules: ['label-content-name-mismatch'] }));
+  };
+  try {
+    await toSkill(page);
+    await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
+    await page.getByRole('button', { name: '키오스크 앞에 서기' }).click();
+    await k.getByRole('button', { name: /주문하려면/ }).click();
+    await scan(); // popup
+    await k.getByRole('button', { name: '광고 닫기' }).click();
+    await scan(); // menu
+    for (const name of [/아메리카노/, /아이스/, /장바구니에 담기/, /결제하기/]) await k.getByRole('button', { name }).click();
+    await scan(); // pay
+    assert.deepEqual(all, []);
+  } finally {
+    await game.close();
+  }
+});

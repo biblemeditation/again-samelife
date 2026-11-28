@@ -98,6 +98,7 @@ export const develop = {
   },
   replay: { requires: { autism: ['easy-notice'], intellectual: ['easy-notice'] } },
   featureLabels: { 'easy-notice': '쉬운 말로 고쳐 쓴 안내문' },
+  featureHelps: { 'easy-notice': ['worker'] },
   outcomes: {
     independent: '다온 씨는 고쳐 쓴 안내문을 읽고 을지로역에서 내려 걸어갔어요. 늦지 않게 카페 문을 열고, 오늘의 첫 라떼를 만들었어요.',
     assisted: '다온 씨는 결국 역무원에게 물어봤어요. 설명이 빨라서 두 번이나 다시 물어야 했어요.',
@@ -107,6 +108,7 @@ export const develop = {
     { id: 'migrant', name: '한국어를 배우는 이주민', text: '짧은 문장과 그림 덕분에 사전을 찾지 않아도 됐어요.', icon: 'migrant' },
     { id: 'child', name: '혼자 등교하는 초등학생', text: '그림을 보고 어디서 내려야 할지 바로 알았어요.', icon: 'child' },
     { id: 'elder', name: '시끄러운 곳이 힘든 어르신', text: '조용한 쉼터에서 잠깐 쉬며 안내를 천천히 다시 읽었어요.', icon: 'elder' },
+    { id: 'worker', name: '급한 직장인', text: '바쁘게 지나가다 봐도 할 일이 한눈에 들어왔어요.', icon: 'worker' },
   ],
   reveal: {
     etiquette: '성인에게는 존댓말로 말해 주세요. 보호자가 아니라 본인에게 이야기하세요. 천천히, 한 번에 하나씩 말하고, 대답을 재촉하지 마세요. 그림이나 글로 함께 보여 주면 더 좋아요.',

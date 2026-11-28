@@ -31,7 +31,7 @@ function skill(ctx, api) {
     if (!choice.ok) { line('중계사', choice.reply, 'note'); return; }
     line(copy.relayLabel, choice.relay, 'relay');
     stepIndex += 1;
-    if (stepIndex < copy.steps.length) { showStep(); return; }
+    if (stepIndex < copy.steps.length) { showStep(); choices.querySelector('button').focus(); return; }
     line('병원', copy.ending, 'clinic');
     choices.replaceChildren(button('다음 장면으로', () => api.next()));
     choices.querySelector('button').focus();
@@ -83,7 +83,10 @@ function waitingRoom({ readable }) {
     if (seatIndex !== null && seats[seatIndex]) {
       seats[seatIndex].classList.add('is-gone');
       seats[seatIndex].querySelector('.seat__tag').textContent = '빈 자리';
-      status.textContent = '누군가 일어나 진료실로 들어갔어요.';
+      status.textContent = '간호사가 무언가 말했어요. 누군가 일어나 진료실로 들어갔어요.';
+    } else {
+      // Same cue a sighted player gets: something was said, and nobody stood up.
+      status.textContent = '간호사가 무언가 말했어요. 아무도 일어나지 않았어요.';
     }
   }
   return { room, call, status };

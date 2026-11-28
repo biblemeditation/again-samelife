@@ -2,7 +2,7 @@
 import { FACTS } from './facts.js';
 
 export const CHAPTER_IDS = ['sight', 'hearing', 'mobility', 'develop'];
-export const FORBIDDEN_TERMS = ['장애우', '장애자', '정상인', '극복', '앓다', '앓는', '앓고', '장님', '벙어리', '귀머거리', '절름발이', '불구'];
+export const FORBIDDEN_TERMS = ['보통 사람', '장애우', '장애자', '정상인', '극복', '앓다', '앓는', '앓고', '장님', '벙어리', '귀머거리', '절름발이', '불구'];
 
 const isPositive = (n) => typeof n === 'number' && n > 0;
 
@@ -51,6 +51,9 @@ export function validateChapter(chapter, facts = FACTS) {
     if (card.factId && !facts[card.factId]) errors.push(`card ${card.id} factId unknown: ${card.factId}`);
   }
   for (const id of c.reveal?.factIds ?? []) if (!facts[id]) errors.push(`reveal factId unknown: ${id}`);
+  for (const [f, ids] of Object.entries(c.featureHelps ?? {})) {
+    for (const id of ids) if (!beneficiaryIds.has(id)) errors.push(`featureHelps ${f} helps unknown beneficiary: ${id}`);
+  }
 
   const goodFeatures = new Set(cards.filter((card) => card.quality === 'good').flatMap((card) => card.features ?? []));
   if (c.designMode === 'rewrite') goodFeatures.add('easy-notice');

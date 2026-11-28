@@ -101,3 +101,19 @@ test('card budget blocks a fourth pick', async () => {
     await game.close();
   }
 });
+
+test('a card that cites a fact shows its source on the design screen', async () => {
+  const game = await openGame(server, '?seed=3&start=mobility&timers=off');
+  const { page } = game;
+  try {
+    await page.getByRole('button', { name: '아니다' }).click();
+    await page.getByRole('button', { name: '하루 시작하기' }).click();
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
+    await page.getByRole('button', { name: /저상버스 확대/ }).click();
+    const fb = page.locator('.design__item', { has: page.getByRole('button', { name: /저상버스 확대/ }) }).locator('.card-feedback');
+    assert.match(await fb.textContent(), /44\.4%/);
+    assert.match(await fb.textContent(), /출처: 국토교통부/);
+  } finally {
+    await game.close();
+  }
+});

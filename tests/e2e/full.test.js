@@ -24,6 +24,9 @@ async function playChapter(page, id, violations) {
   violations.push(...await runAxe(page));
   await enter(page, '이 장면 건너뛰기');
   await page.waitForSelector('.step--barrier');
+  // The chapter-1 barrier kiosk is excluded on purpose: with intentionalBarrierLabels on, its buttons are
+  // announced only as "버튼" — the real-world barrier the chapter teaches (spec §5.2, §8). Certification mode
+  // (labels on) is scanned separately in sight.test.js.
   violations.push(...await runAxe(page, { exclude: ['.kiosk--barrier'] }));
   await enter(page, '이 장면 건너뛰기');
   await page.waitForSelector('.step--design');

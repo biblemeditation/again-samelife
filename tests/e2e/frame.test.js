@@ -115,3 +115,18 @@ test('restart resets progress and keeps settings', async () => {
     await game.close();
   }
 });
+
+test('leaving the lottery mid-draw does not leak an announcement into the next scene', async () => {
+  const game = await openGame(server, '?scene=lottery', { initScript: seedStorage(SAVED) });
+  const { page } = game;
+  try {
+    await page.getByRole('button', { name: '뽑기' }).click();
+    await page.getByRole('button', { name: '여기서 마치고 엔딩 보기' }).click();
+    await page.waitForSelector('.scene--epilogue');
+    await page.waitForTimeout(1600);
+    assert.doesNotMatch(await page.textContent('#live-polite'), /뽑힌 하루/);
+    assert.deepEqual(game.errors, []);
+  } finally {
+    await game.close();
+  }
+});

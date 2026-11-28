@@ -25,12 +25,13 @@ function renderKiosk(state, { labelled, mode, numbered = false, onPress, inert =
       type: 'button',
       'data-target': b.target,
       'data-sr': b.srLabel,
-      'aria-label': isBarrier ? b.srLabel : null,
+      // Only the intentional barrier hides names; with labels on, the visible text is the name (WCAG 2.5.3).
+      'aria-label': isBarrier && !labelled ? b.srLabel : null,
       'aria-pressed': kind === 'temp' && !isBarrier ? String(state.temp === b.target.split(':')[1]) : null,
       on: { click: () => onPress(b.target) },
     },
     numbered && i < 9 ? h('span', { class: 'kiosk__num', 'aria-hidden': 'true', text: String(i + 1) }) : null,
-    isBarrier ? b.visual : b.label);
+    isBarrier && !labelled ? b.visual : b.label);
     return btn;
   }));
   const el = h('div', {

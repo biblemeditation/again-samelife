@@ -84,12 +84,24 @@ function sanitizeSettings(saved) {
   return settings;
 }
 
+const OUTCOMES = ['independent', 'assisted', 'blocked'];
+const isStringArray = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+function isValidResult(r) {
+  return Boolean(r) && typeof r === 'object'
+    && typeof r.variantId === 'string' && typeof r.onsetKey === 'string'
+    && isStringArray(r.selectedCards) && OUTCOMES.includes(r.outcome)
+    && (r.features === undefined || isStringArray(r.features));
+}
+
 function sanitizeProgress(saved, fallbackSeed) {
   const p = freshProgress(fallbackSeed);
   if (!saved || typeof saved !== 'object') return p;
   if (Number.isInteger(saved.seed) && saved.seed >= 0) p.seed = saved.seed;
   if (Array.isArray(saved.completed)) p.completed = saved.completed.filter((c) => typeof c === 'string');
-  if (saved.results && typeof saved.results === 'object' && !Array.isArray(saved.results)) p.results = saved.results;
+  if (saved.results && typeof saved.results === 'object' && !Array.isArray(saved.results)) {
+    for (const [id, r] of Object.entries(saved.results)) if (isValidResult(r)) p.results[id] = r;
+  }
+  p.completed = p.completed.filter((id) => id in p.results);
   if (typeof saved.pledge === 'string') p.pledge = saved.pledge;
   return p;
 }

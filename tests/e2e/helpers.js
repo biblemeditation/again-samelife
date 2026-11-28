@@ -41,15 +41,15 @@ export async function openGame(server, query = '', { viewport = { width: 1280, h
   return { browser, page, errors, close: () => browser.close() };
 }
 
-export async function runAxe(page, { exclude = [] } = {}) {
-  await page.addScriptTag({ path: AXE_PATH });
-  return page.evaluate(async (excludeSelectors) => {
+export async function runAxe(page, { exclude = [], rules = null } = {}) {
+  if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ path: AXE_PATH });
+  return page.evaluate(async ({ excludeSelectors, ruleIds }) => {
     const context = excludeSelectors.length ? { exclude: excludeSelectors.map((s) => [s]) } : document;
     const result = await window.axe.run(context, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      runOnly: ruleIds ? { type: 'rule', values: ruleIds } : { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
     });
     return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(' ')) }));
-  }, exclude);
+  }, { excludeSelectors: exclude, ruleIds: rules });
 }
 
 /** Presses Tab until the focused element matches the accessible name, then returns it. */

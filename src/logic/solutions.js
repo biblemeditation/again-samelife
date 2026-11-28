@@ -22,7 +22,9 @@ export function evaluate(chapter, variantId, selectedIds, extraFeatures = []) {
   return { outcome, features, missing };
 }
 
-export function helpedPeople(chapter, selectedIds) {
+/** People helped by the chosen cards, plus by non-card features (e.g. chapter 4's rewritten notice). */
+export function helpedPeople(chapter, selectedIds, features = []) {
   const helped = new Set(chapter.cards.filter((card) => selectedIds.includes(card.id)).flatMap((card) => card.helps ?? []));
+  for (const f of features) for (const id of chapter.featureHelps?.[f] ?? []) helped.add(id);
   return (chapter.beneficiaries ?? []).filter((b) => helped.has(b.id));
 }

@@ -26,5 +26,6 @@ export function weightedPick(items, rng) {
     if (target < item.weight) return item;
     target -= item.weight;
   }
-  return items.filter((i) => i.weight > 0).at(-1);
+  const positive = items.filter((i) => i.weight > 0);
+  return positive[positive.length - 1];
 }

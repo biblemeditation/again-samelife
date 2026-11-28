@@ -21,8 +21,8 @@ export const hearing = {
       { id: 'hearing-aid', weight: 30, label: '난청 (보청기 사용)', description: '보청기를 끼면 소리는 들리지만, 시끄러운 곳에서는 말소리가 잘 구분되지 않아요.' },
     ],
     onsets: [
-      { key: 'congenital', weight: 60, label: '태어날 때부터 듣지 못했어요' },
-      { key: 'childhood-illness', weight: 40, label: '세 살 때 높은 열이 난 뒤로 청력을 잃었어요' },
+      { key: 'congenital', weight: 60, label: '태어날 때부터 잘 듣지 못했어요' },
+      { key: 'childhood-illness', weight: 40, label: '세 살 때 높은 열이 난 뒤로 청력이 크게 떨어졌어요' },
     ],
   },
   intro: {
@@ -109,7 +109,7 @@ export const hearing = {
         {
           clinic: '병원: “성함 알려 주세요. 오시면 접수처에 말씀하시고요.”',
           choices: [
-            { sign: '한결이에요. 저는 농인이라 호출은 문자로 부탁드려요.', relay: '“한결 님이시고, 농인이라 호출은 문자로 부탁하세요.”', ok: true },
+            { sign: '한결이에요. 저는 청각장애가 있어서 호출은 문자로 부탁드려요.', relay: '“한결 님이시고, 청각장애가 있어서 호출은 문자로 부탁하세요.”', ok: true },
           ],
         },
       ],
@@ -127,7 +127,7 @@ export const hearing = {
       nurse: '간호사',
       speech: '알아들을 수 없는 말소리',
       early: '아직 한결 씨 차례가 아니었어요. 간호사가 고개를 저으며 다시 앉으라고 손짓해요.',
-      late: '순서가 지나갔어요. 한결 씨 이름은 이미 두 번이나 불렸대요.',
+      late: '순서가 지나갔어요. 한결 씨 이름은 이미 불렸대요.',
       lucky: '운이 좋았어요. 마침 일어났는데 한결 씨 차례였어요. 다음에도 그럴까요?',
       reflection: '저는 얼마든지 기다릴 수 있어요. 차례를 눈으로 알려 주기만 한다면요.',
     },

@@ -38,3 +38,10 @@ test('epilogueModel ignores unknown chapter ids', () => {
   const m = epilogueModel({ completed: ['ghost'], results: {} }, [fixtureChapter]);
   assert.equal(m.completedCount, 0);
 });
+
+test('epilogueModel lists non-card features and the people they helped', () => {
+  const ch = { ...structuredClone(fixtureChapter), featureLabels: { 'easy-notice': '쉬운 안내문' }, featureHelps: { 'easy-notice': ['courier'] } };
+  const m = epilogueModel({ completed: ['sight'], results: { sight: { variantId: 'blind', onsetKey: 'x', selectedCards: ['braille'], outcome: 'independent', features: ['easy-notice'] } } }, [ch]);
+  assert.deepEqual(m.changes, ['점자', '쉬운 안내문']);
+  assert.equal(m.helpedCount, 1);
+});

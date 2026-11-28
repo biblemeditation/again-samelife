@@ -95,6 +95,7 @@ test('fixed replay arrives on time with ramp and low-floor buses', async () => {
     await press(page, ['ArrowDown', 'ArrowRight', 'ArrowRight']);
     await page.getByRole('button', { name: '버스 기다리기' }).click();
     assert.match(await page.textContent('.trip__log'), /저상버스가 왔어요/);
+    assert.match(await page.textContent('.fact-chip'), /44\.4%/);
     await page.focus('.map');
     await press(page, ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown']);
     await page.waitForSelector('.replay__success');
@@ -117,6 +118,27 @@ test('on-screen direction buttons move without a keyboard', async () => {
     await page.getByRole('button', { name: '아래로 이동' }).click();
     await page.getByRole('button', { name: '오른쪽으로 이동' }).click();
     assert.match(await page.textContent('.trip__clock'), /6:24/);
+  } finally {
+    await game.close();
+  }
+});
+
+test('the move log only adds new lines (no re-announcing old ones)', async () => {
+  const game = await openGame(server, '?seed=3&start=mobility&timers=off');
+  const { page } = game;
+  try {
+    await toSkill(page);
+    await skip(page, 'barrier');
+    await page.evaluate(() => {
+      window.__added = [];
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__added.push(n.textContent))))
+        .observe(document.querySelector('.trip__log'), { childList: true, subtree: true });
+    });
+    await page.focus('.map');
+    await press(page, ['ArrowRight']); // obstacle: logs once
+    await press(page, ['ArrowDown', 'ArrowRight']); // plain moves: log nothing new
+    const added = await page.evaluate(() => window.__added);
+    assert.equal(added.filter((t) => /불법 주차/.test(t)).length, 1, JSON.stringify(added));
   } finally {
     await game.close();
   }

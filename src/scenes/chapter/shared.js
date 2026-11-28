@@ -61,9 +61,11 @@ export function renderDesign(ctx, api) {
   });
   const items = chapter.cards.map((card) => {
     const quality = QUALITY[card.quality];
+    const fact = card.factId ? FACTS[card.factId] : null;
     const feedback = h('div', { class: `card-feedback card-feedback--${quality.cls}`, hidden: true },
       h('p', { class: 'card-feedback__badge', text: quality.label }),
       h('p', { text: card.feedback }),
+      fact ? h('p', { class: 'card-feedback__source' }, `${fact.short} (출처: ${fact.source}, ${fact.year}${fact.basis ? ` · ${fact.basis}` : ''})`) : null,
     );
     const btn = h('button', { class: 'card-choice', type: 'button', 'aria-pressed': 'false' },
       h('span', { class: 'card-choice__title', text: card.title }),
@@ -109,7 +111,7 @@ export function renderDesign(ctx, api) {
 }
 
 export function renderHelped(ctx, api) {
-  const people = helpedPeople(api.chapter, api.selected);
+  const people = helpedPeople(api.chapter, api.selected, api.result?.features ?? []);
   ctx.root.append(
     h('h2', { class: 'h2', text: '함께 좋아진 사람들' }),
     people.length

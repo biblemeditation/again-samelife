@@ -28,6 +28,7 @@ export function lotteryScene(ctx) {
   const slot = h('p', { class: 'lottery__slot', 'aria-hidden': 'true' });
   const result = h('div', { class: 'lottery__result panel', hidden: true, tabindex: '-1' });
   let timer = null;
+  let settle = null;
   const drawBtn = button(COPY.lottery.draw, () => {
     drawBtn.setAttribute('aria-disabled', 'true');
     drawBtn.disabled = true;
@@ -35,6 +36,7 @@ export function lotteryScene(ctx) {
     const pick = drawNextChapter(remaining, chapterWeights(REGISTRY, remaining), rng);
     const chapter = chapterById(pick);
     const show = () => {
+      if (!result.isConnected) return;
       slot.textContent = '';
       result.replaceChildren(...[
         ctx.art ? h('div', { class: 'lottery__art' }, ctx.art(chapter.persona.portrait)) : null,
@@ -51,7 +53,7 @@ export function lotteryScene(ctx) {
     const labels = remaining.map((id) => chapterById(id).label);
     let i = 0;
     timer = setInterval(() => { slot.textContent = labels[i++ % labels.length]; ctx.sfx?.play('step'); }, 120);
-    setTimeout(() => { clearInterval(timer); timer = null; show(); }, 1100);
+    settle = setTimeout(() => { clearInterval(timer); timer = null; settle = null; show(); }, 1100);
   });
 
   ctx.root.append(
@@ -70,5 +72,8 @@ export function lotteryScene(ctx) {
       h('div', { class: 'actions' }, button(COPY.lottery.stopEarly, () => ctx.go('epilogue'), { variant: 'ghost' })),
     ),
   );
-  return () => { if (timer) clearInterval(timer); };
+  return () => {
+    if (timer) clearInterval(timer);
+    if (settle) clearTimeout(settle);
+  };
 }
