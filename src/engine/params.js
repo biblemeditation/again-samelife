@@ -1,0 +1,15 @@
+// URL parameters for facilitators and tests: ?seed= ?reset=1 ?timers= ?start=<chapterId>
+export const START_IDS = ['sight', 'hearing', 'mobility', 'develop'];
+
+export function applyUrlParams(search, store, startIds = START_IDS) {
+  const params = new URLSearchParams(search ?? '');
+  const out = {};
+  if (params.get('reset') === '1') store.resetProgress();
+  const seed = params.get('seed');
+  if (seed !== null && /^\d+$/.test(seed) && Number(seed) <= 0xffffffff) store.resetProgress(Number(seed));
+  const timers = params.get('timers');
+  if (['normal', 'extended', 'off'].includes(timers)) store.setSetting('timers', timers);
+  const start = params.get('start');
+  if (start && startIds.includes(start)) out.start = start;
+  return out;
+}
