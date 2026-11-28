@@ -234,3 +234,4 @@ a { color: var(--signal); text-underline-offset: 3px; }
 .etiquette { border: 2px solid var(--ink); background-color: var(--surface); display: grid; gap: var(--space-2); }
 .etiquette .h3::before { content: ''; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.45em; vertical-align: -0.05em; border-radius: 3px; background-color: var(--tactile); background-image: radial-gradient(var(--tactile-dot) 30%, transparent 32%); background-size: 6px 6px; border: 1px solid var(--tactile-ink); }
 .reveal__answer strong { font-size: var(--step-1); }
+.caption-strip:empty { display: none; }

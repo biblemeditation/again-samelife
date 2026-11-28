@@ -26,9 +26,9 @@ test('chapter runs all seven steps by keyboard', async () => {
     await tabTo(page, '하루 시작하기');
     await page.keyboard.press('Enter');
 
-    // skill (placeholder)
+    // skill: skip
     await page.waitForSelector('.step--skill');
-    await tabTo(page, '다음');
+    await tabTo(page, '이 장면 건너뛰기');
     await page.keyboard.press('Enter');
 
     // barrier: skip
@@ -48,15 +48,15 @@ test('chapter runs all seven steps by keyboard', async () => {
     await tabTo(page, '이대로 바꾸기');
     await page.keyboard.press('Enter');
 
-    // replay (placeholder)
+    // replay: skip
     await page.waitForSelector('.step--replay');
-    await tabTo(page, '다음');
+    await tabTo(page, '이 장면 건너뛰기');
     await page.keyboard.press('Enter');
 
     // helped
     await page.waitForSelector('.step--helped');
     assert.equal(await heading(page), '함께 좋아진 사람들');
-    assert.equal(await page.locator('.helped__item').count(), 3);
+    assert.equal(await page.locator('.helped__item').count(), 4);
     await tabTo(page, '알아두기로');
     await page.keyboard.press('Enter');
 
@@ -84,7 +84,8 @@ test('card budget blocks a fourth pick', async () => {
   try {
     await page.getByRole('button', { name: '아니다' }).click();
     await page.getByRole('button', { name: '하루 시작하기' }).click();
-    await page.getByRole('button', { name: '다음' }).click();
+    await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
+    await page.waitForSelector('.step--barrier');
     await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
     const cards = page.locator('.card-choice');
     for (let i = 0; i < 3; i++) await cards.nth(i).click();

@@ -6,6 +6,7 @@ import { drawPersona } from '../../logic/lottery.js';
 import { skipButton } from '../../ui/widgets.js';
 import { renderIntro, renderDesign, renderHelped, renderReveal } from './shared.js';
 import placeholder from './placeholder.js';
+import sight from './sight.js';
 
 export const STEPS = ['intro', 'skill', 'barrier', 'design', 'replay', 'helped', 'reveal'];
 export const STEP_LABELS = {
@@ -18,7 +19,7 @@ export const STEP_LABELS = {
   reveal: '알아두기',
 };
 
-const MODULES = {};
+const MODULES = { sight };
 export function registerChapterModule(id, mod) { MODULES[id] = mod; }
 
 const sessions = new Map();
@@ -80,7 +81,7 @@ export function chapterScene(ctx) {
 
   ctx.setTitle(`${chapter.label} · ${STEP_LABELS[step]}`);
   const section = h('section', { class: `scene chapter chapter--${chapterId} step--${step}` }, progressHeader(chapter, index));
-  if (step === 'barrier') section.append(skipButton(() => api.next()));
+  if (step === 'skill' || step === 'barrier' || step === 'replay') section.append(skipButton(() => api.next()));
   ctx.root.append(section);
 
   const mod = MODULES[chapterId] ?? placeholder;
