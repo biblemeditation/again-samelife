@@ -25,13 +25,19 @@ export async function openGame(server, query = '', { viewport = { width: 1280, h
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (err) => errors.push(String(err)));
   page.on('console', (msg) => { if (msg.type() === 'error' && !/fonts\.g/.test(msg.text()) && !/ERR_FAILED/.test(msg.text())) errors.push(msg.text()); });
   if (initScript) await page.addInitScript(initScript);
-  await page.goto(`${server.url}/${file}${query}`);
-  await page.waitForSelector('#app h1, #app h2');
+  try {
+    await page.goto(`${server.url}/${file}${query}`);
+    await page.waitForSelector('#app h1, #app h2', { timeout: 10000 });
+  } catch (err) {
+    await browser.close();
+    throw new Error(`openGame failed: ${err.message}\npage errors: ${errors.join(' | ')}`);
+  }
   return { browser, page, errors, close: () => browser.close() };
 }
 
