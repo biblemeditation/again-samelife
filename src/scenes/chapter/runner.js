@@ -8,6 +8,7 @@ import { renderIntro, renderDesign, renderHelped, renderReveal } from './shared.
 import placeholder from './placeholder.js';
 import sight from './sight.js';
 import hearing from './hearing.js';
+import mobility from './mobility.js';
 
 export const STEPS = ['intro', 'skill', 'barrier', 'design', 'replay', 'helped', 'reveal'];
 export const STEP_LABELS = {
@@ -20,7 +21,7 @@ export const STEP_LABELS = {
   reveal: '알아두기',
 };
 
-const MODULES = { sight, hearing };
+const MODULES = { sight, hearing, mobility };
 export function registerChapterModule(id, mod) { MODULES[id] = mod; }
 
 const sessions = new Map();
