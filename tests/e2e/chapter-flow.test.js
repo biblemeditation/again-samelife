@@ -66,7 +66,7 @@ test('chapter runs all seven steps by keyboard', async () => {
     assert.match(await page.textContent('.reveal__ox'), /맞혔어요/);
     assert.equal(await page.locator('.fact').count(), 3);
     assert.deepEqual(await runAxe(page), []);
-    await tabTo(page, '마지막 이야기로');
+    await tabTo(page, '다음 하루로');
     await page.keyboard.press('Enter');
     await page.waitForSelector('.scene--epilogue, .scene--lottery');
     const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v1')).progress);

@@ -84,3 +84,9 @@ test('applyUrlParams reset clears progress', () => {
   applyUrlParams('?reset=1', store);
   assert.deepEqual(store.progress.completed, []);
 });
+
+test('applyUrlParams passes allowed scene names only', () => {
+  const store = createStore({ storage: memoryStorage() });
+  assert.deepEqual(applyUrlParams('?scene=epilogue', store), { scene: 'epilogue' });
+  assert.deepEqual(applyUrlParams('?scene=chapter', store), {});
+});

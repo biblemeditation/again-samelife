@@ -1,7 +1,8 @@
-// URL parameters for facilitators and tests: ?seed= ?reset=1 ?timers= ?start=<chapterId>
+// URL parameters for facilitators and tests: ?seed= ?reset=1 ?timers= ?start=<chapterId> ?scene=prologue|lottery|epilogue
 import { CHAPTER_IDS } from '../content/validate.js';
 
 export const START_IDS = CHAPTER_IDS;
+export const SCENE_IDS = ['prologue', 'lottery', 'epilogue'];
 
 export function applyUrlParams(search, store, startIds = START_IDS) {
   const params = new URLSearchParams(search ?? '');
@@ -13,5 +14,7 @@ export function applyUrlParams(search, store, startIds = START_IDS) {
   if (['normal', 'extended', 'off'].includes(timers)) store.setSetting('timers', timers);
   const start = params.get('start');
   if (start && startIds.includes(start)) out.start = start;
+  const scene = params.get('scene');
+  if (scene && SCENE_IDS.includes(scene)) out.scene = scene;
   return out;
 }

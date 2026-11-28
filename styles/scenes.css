@@ -1,0 +1,43 @@
+/* ── Prologue ─────────────────────────────── */
+.village { display: grid; gap: var(--space-4); margin: 0; justify-items: center; }
+.people-grid { width: min(100%, 26rem); height: auto; }
+.people-grid .person { fill: var(--line); transition: fill 300ms ease; }
+.people-grid .person.is-on { fill: var(--signal); }
+.village__controls { width: 100%; }
+.village__controls .actions { justify-content: center; }
+
+/* ── Lottery ─────────────────────────────── */
+.registry { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.registry__item { display: grid; grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr) 3.5rem; gap: var(--space-3); align-items: center; font-size: var(--step--1); }
+.registry__label { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); align-items: baseline; }
+.registry__tag { font-size: 0.78rem; font-weight: 700; color: var(--signal); }
+.registry__bar { height: 12px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.registry__fill { display: block; height: 100%; background: var(--ink-muted); }
+.registry__item.is-playable .registry__fill { background-color: var(--tactile); background-image: repeating-linear-gradient(90deg, transparent 0 5px, var(--tactile-dot) 5px 8px); }
+.registry__item.is-playable .registry__label { font-weight: 700; }
+.registry__value { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .registry__item { grid-template-columns: minmax(0, 1fr) 3.5rem; }
+  .registry__bar { grid-column: 1 / -1; grid-row: 2; }
+}
+.lottery__slot { font-family: var(--font-display); font-size: var(--step-2); min-width: 6em; }
+.lottery__pick { font-size: var(--step-2); }
+.lottery__result:focus { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+/* ── Epilogue ─────────────────────────────── */
+.epilogue__people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.epilogue__person { display: grid; justify-items: center; gap: 2px; min-width: 5.5rem; }
+.epilogue__art { width: 5.5rem; height: 5.5rem; border-radius: 50%; overflow: hidden; background: var(--surface-2); border: 3px solid var(--tactile); }
+.epilogue__art svg { width: 100%; height: 100%; display: block; }
+.epilogue__name { font-weight: 700; }
+.epilogue__closing { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.3; }
+.epilogue__changes { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }
+.epilogue__count strong { font-size: var(--step-2); font-variant-numeric: tabular-nums; }
+.pledges { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.pledges legend { margin-bottom: var(--space-2); }
+.pledge { align-items: flex-start; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-small); }
+.pledge input { margin-top: 0.2em; }
+.pledge:has(input:checked) { border-color: var(--ink); background: var(--signal-soft); }
+.share__image { width: min(100%, 22rem); height: auto; border: 1px solid var(--line); border-radius: var(--radius-small); }
+.share__text { padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-small); user-select: all; }
+.reading { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); }
