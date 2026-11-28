@@ -5,6 +5,7 @@ import { FACTS } from '../../content/facts.js';
 import { initialKiosk, kioskReducer, isGoalMet, kioskButtons, kioskTitle } from '../../logic/kiosk.js';
 import { createVirtualCursor } from '../../ui/virtual-cursor.js';
 import { button, narration, factCard } from '../../ui/widgets.js';
+import { renderReplayFallback } from './shared.js';
 
 const TICK = 250;
 
@@ -208,14 +209,7 @@ function replay(ctx, api) {
   ctx.root.append(h('h2', { class: 'h2', text: copy.heading }), h('p', { class: 'lead', text: copy.intro }));
 
   if (result.outcome !== 'independent') {
-    const missingCards = result.missing.map((f) => chapter.cards.find((c) => c.quality === 'good' && c.features.includes(f))?.title).filter(Boolean);
-    ctx.root.append(h('div', { class: 'panel stack replay__fallback' },
-      narration([chapter.outcomes[result.outcome]]),
-      missingCards.length ? h('p', {}, h('strong', { text: `${copy.missingLabel}: ` }), missingCards.join(', ')) : null,
-      h('div', { class: 'actions' },
-        button(copy.retry, () => ctx.go('chapter', { chapterId: chapter.id, step: 'design' })),
-        button('다음 장면으로', () => api.next(), { variant: 'secondary' })),
-    ));
+    renderReplayFallback(ctx, api);
     return undefined;
   }
 

@@ -121,8 +121,6 @@ export const sight = {
       plugIn: '이어폰 꽂기',
       voiceHint: '배운 대로 → 다음, ← 이전, Enter 선택으로 주문해 보세요.',
       keypadHint: '숫자 키 1~9로도 버튼을 고를 수 있어요.',
-      retry: '카드 다시 고르기',
-      missingLabel: '빠진 것',
     },
   },
 };

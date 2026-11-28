@@ -7,6 +7,7 @@ import { skipButton } from '../../ui/widgets.js';
 import { renderIntro, renderDesign, renderHelped, renderReveal } from './shared.js';
 import placeholder from './placeholder.js';
 import sight from './sight.js';
+import hearing from './hearing.js';
 
 export const STEPS = ['intro', 'skill', 'barrier', 'design', 'replay', 'helped', 'reveal'];
 export const STEP_LABELS = {
@@ -19,7 +20,7 @@ export const STEP_LABELS = {
   reveal: '알아두기',
 };
 
-const MODULES = { sight };
+const MODULES = { sight, hearing };
 export function registerChapterModule(id, mod) { MODULES[id] = mod; }
 
 const sessions = new Map();

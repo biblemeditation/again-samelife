@@ -148,3 +148,21 @@ export function renderReveal(ctx, api) {
     h('div', { class: 'actions' }, button(api.isLast ? '마지막 이야기로' : '다음 하루로', () => api.next())),
   );
 }
+
+/** Replay for outcomes short of independent: say what was missing and offer another try. */
+export function renderReplayFallback(ctx, api) {
+  const { chapter } = api;
+  const result = api.result ?? { outcome: 'blocked', features: [], missing: [] };
+  const missingCards = result.missing
+    .map((f) => chapter.cards.find((c) => c.quality === 'good' && (c.features ?? []).includes(f))?.title)
+    .filter(Boolean);
+  ctx.root.append(h('div', { class: 'panel stack replay__fallback' },
+    narration([chapter.outcomes[result.outcome]]),
+    missingCards.length ? h('p', {}, h('strong', { text: '빠진 것: ' }), [...new Set(missingCards)].join(', ')) : null,
+    h('div', { class: 'actions' },
+      button('카드 다시 고르기', () => ctx.go('chapter', { chapterId: chapter.id, step: 'design' })),
+      button('다음 장면으로', () => api.next(), { variant: 'secondary' })),
+  ));
+}
+
+export const isIndependent = (api) => api.result?.outcome === 'independent';
