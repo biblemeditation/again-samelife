@@ -1,5 +1,7 @@
 // URL parameters for facilitators and tests: ?seed= ?reset=1 ?timers= ?start=<chapterId>
-export const START_IDS = ['sight', 'hearing', 'mobility', 'develop'];
+import { CHAPTER_IDS } from '../content/validate.js';
+
+export const START_IDS = CHAPTER_IDS;
 
 export function applyUrlParams(search, store, startIds = START_IDS) {
   const params = new URLSearchParams(search ?? '');
