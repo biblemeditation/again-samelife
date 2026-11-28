@@ -8,7 +8,8 @@ import { applyUrlParams } from './engine/params.js';
 import { CONFIG } from './content/config.js';
 import { titleScene } from './scenes/title.js';
 import { openSettings } from './scenes/settings.js';
-import { chapterScene } from './scenes/chapter/runner.js';
+import { chapterScene, setArtProvider } from './scenes/chapter/runner.js';
+import { art } from './ui/art.js';
 import { prologueScene } from './scenes/prologue.js';
 import { lotteryScene } from './scenes/lottery.js';
 import { epilogueScene } from './scenes/epilogue.js';
@@ -21,7 +22,8 @@ function boot() {
   store.subscribe(applySettings);
 
   const getSettings = () => store.settings;
-  const services = { store, announce, config: CONFIG, speech: createSpeech({ getSettings }), sfx: createSfx({ getSettings }) };
+  setArtProvider(art);
+  const services = { store, announce, art, config: CONFIG, speech: createSpeech({ getSettings }), sfx: createSfx({ getSettings }) };
   const router = createRouter({
     root: document.getElementById('app'),
     scenes: {

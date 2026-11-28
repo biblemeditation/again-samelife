@@ -45,12 +45,12 @@ export function epilogueScene(ctx, { art } = {}) {
     if (config?.target !== 'artifact') {
       actions.unshift(h('a', { class: 'btn btn--primary', href: url, download: 'same-day-pledge.png' }, '이미지 저장'));
     }
-    share.replaceChildren(
+    share.replaceChildren(...[
       h('img', { class: 'share__image', src: url, alt: shareCardAlt(data), width: '540', height: '675' }),
       config?.target === 'artifact' ? h('p', { class: 'small muted', text: '이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.' }) : null,
       h('div', { class: 'actions' }, actions, copied),
       textBox,
-    );
+    ].filter(Boolean));
   }
 
   const pledges = h('fieldset', { class: 'pledges' },
@@ -68,7 +68,7 @@ export function epilogueScene(ctx, { art } = {}) {
     h('section', { class: 'scene scene--epilogue' },
       h('p', { class: 'eyebrow', text: model.completedCount ? `${model.completedCount}명의 하루를 함께 살았어요` : '엔딩' }),
       model.completedCount ? people : null,
-      h('h2', { class: 'display epilogue__closing', text: COPY.epilogue.closing }),
+      h('h2', { class: 'display epilogue__closing' }, COPY.epilogue.closing.split(/(?<=\. )/).map((line) => h('span', { class: 'line', text: line }))),
       h('div', { class: 'panel stack' },
         h('h3', { class: 'h3', text: '내가 바꾼 세상' }),
         model.changes.length

@@ -31,6 +31,7 @@
 .epilogue__art svg { width: 100%; height: 100%; display: block; }
 .epilogue__name { font-weight: 700; }
 .epilogue__closing { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.3; }
+.epilogue__closing .line { display: block; }
 .epilogue__changes { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }
 .epilogue__count strong { font-size: var(--step-2); font-variant-numeric: tabular-nums; }
 .pledges { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
@@ -198,3 +199,11 @@
 .draft { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-1); min-height: 1.5em; }
 .pictos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--space-2); }
 .pictos li { padding: var(--space-3); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); font-weight: 700; text-align: center; }
+
+/* ── Art placement ───────────── */
+.title__hero { width: min(100%, 34rem); }
+.title__hero svg { width: 100%; height: auto; display: block; }
+.lottery__result { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: center; }
+.lottery__result > :not(.lottery__art) { grid-column: 2; }
+.lottery__art { grid-row: 1 / span 3; width: 5.5rem; height: 5.5rem; border-radius: 50%; overflow: hidden; border: 3px solid var(--tactile); }
+.lottery__art svg { width: 100%; height: 100%; display: block; }

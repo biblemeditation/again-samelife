@@ -32,7 +32,8 @@ a { color: var(--signal); text-underline-offset: 3px; }
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--focus-halo);
 }
-[tabindex="-1"]:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+/* Headings and panels focused by the app (not by the user) need no focus ring: they are not controls. */
+[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 
 .skip-link {
   position: absolute; left: 8px; top: -100px; z-index: 50;

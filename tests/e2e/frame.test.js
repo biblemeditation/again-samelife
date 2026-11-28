@@ -51,6 +51,7 @@ test('lottery draws a remaining chapter deterministically', async () => {
       const text = await page.textContent('.lottery__result');
       assert.match(text, /지체장애|청각장애|발달장애/);
       assert.doesNotMatch(text, /시각장애/);
+      assert.doesNotMatch(text, /null|undefined/);
       results.push(text);
       if (run === 1) {
         await page.getByRole('button', { name: '이 하루 시작하기' }).click();
@@ -75,6 +76,8 @@ test('epilogue adapts to one completed chapter', async () => {
     await page.getByLabel('내가 올리는 영상에 자막을 달게요').check();
     await page.waitForSelector('.share__image');
     assert.match(await page.getAttribute('.share__image', 'alt'), /자막/);
+    assert.doesNotMatch(await page.textContent('#app'), /null|undefined/);
+    assert.equal(await page.locator('.epilogue__closing .line').count(), 2);
     assert.equal(await page.locator('a[download]').count(), 1);
     assert.deepEqual(await runAxe(page), []);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v1')).progress.pledge);

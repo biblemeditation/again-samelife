@@ -18,6 +18,7 @@ export function titleScene(ctx) {
 
   ctx.root.append(
     h('section', { class: 'scene title' },
+      ctx.art ? h('div', { class: 'title__hero' }, ctx.art('hero')) : null,
       h('p', { class: 'eyebrow', text: '80억 명의 하루 중 하나' }),
       h('h1', { class: 'display', text: '다시, 같은 하루' }),
       h('p', { class: 'lead', text: '누군가의 하루를 함께 겪고, 그 하루를 막던 문턱을 직접 고쳐 보세요. 15분 정도 걸려요.' }),
