@@ -1,0 +1,232 @@
+// One life, event by event: the gauges, the society around the person, the stages, and the choice in front of them.
+import { h } from '../../engine/dom.js';
+import { isReducedMotion } from '../../engine/a11y.js';
+import { COPY } from '../../content/copy.js';
+import { FACTS } from '../../content/facts.js';
+import { eventById } from '../../content/life/index.js';
+import { protagonistById } from '../../content/life/protagonists.js';
+import { STAGES } from '../../life/schedule.js';
+import { DOMAIN_LABELS } from '../../life/society.js';
+import { isOver, resolveEvent, applyChoice, applySpecialResult } from '../../life/state.js';
+import { getRun, lifeTimeline } from '../../run.js';
+import { button, narration, factCard, skipButton } from '../../ui/widgets.js';
+import { societyMeters, whyDetails } from './society-view.js';
+import { runSpecial } from './specials.js';
+
+const L = COPY.life;
+const GAUGES = ['health', 'relation', 'independence', 'dream'];
+const SPECIAL_KINDS = ['adapt', 'big'];
+const signed = (d) => `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
+
+function gaugeView() {
+  const rows = {};
+  const list = h('ul', { class: 'gauges', 'aria-label': L.gaugesLabel }, GAUGES.map((k) => {
+    const fill = h('span', { class: 'gauge__fill' });
+    const bar = h('span', { class: 'gauge__bar', role: 'meter', 'aria-label': L.gauges[k], 'aria-valuemin': '0', 'aria-valuemax': '10' }, fill);
+    const value = h('span', { class: 'gauge__value', 'aria-hidden': 'true' });
+    const pop = h('span', { class: 'gauge__pop', 'aria-hidden': 'true' });
+    rows[k] = { bar, fill, value, pop };
+    return h('li', { class: `gauge gauge--${k}` }, h('span', { class: 'gauge__label', 'aria-hidden': 'true', text: L.gauges[k] }), bar, value, pop);
+  }));
+  function update(gauges, before = null, { motion = true } = {}) {
+    for (const k of GAUGES) {
+      const { bar, fill, value, pop } = rows[k];
+      const n = gauges[k];
+      bar.setAttribute('aria-valuenow', String(n));
+      bar.setAttribute('aria-valuetext', `10 중 ${n}`);
+      fill.style.width = `${n * 10}%`;
+      value.textContent = String(n);
+      const d = before ? n - before[k] : 0;
+      pop.textContent = d ? signed(d) : '';
+      pop.className = `gauge__pop${d ? ` is-shown ${d > 0 ? 'is-up' : 'is-down'}` : ''}${d && motion ? ' is-animated' : ''}`;
+    }
+  }
+  return { element: list, update };
+}
+
+function timelineView() {
+  const items = STAGES.map((s) => {
+    const state = h('span', { class: 'sr-only' });
+    const li = h('li', { class: 'timeline__stage', 'data-stage': s.id },
+      h('span', { class: 'timeline__dot', 'aria-hidden': 'true' }), h('span', { class: 'timeline__label', text: s.label }), state);
+    return { li, state };
+  });
+  const list = h('ol', { class: 'timeline', 'aria-label': L.timeline }, items.map((x) => x.li));
+  function update(stageId) {
+    const cur = STAGES.findIndex((s) => s.id === stageId);
+    items.forEach(({ li, state }, i) => {
+      li.classList.toggle('is-done', i < cur);
+      li.classList.toggle('is-current', i === cur);
+      if (i === cur) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
+      state.textContent = ` (${i < cur ? L.stageState.done : i === cur ? L.stageState.now : L.stageState.next})`;
+    });
+  }
+  return { element: list, update };
+}
+
+export function playScene(ctx) {
+  const run = getRun();
+  if (!run) { queueMicrotask(() => ctx.go('title')); return undefined; }
+  const lifeNo = ctx.params.lifeNo === 2 ? 2 : 1;
+  const person = protagonistById(run.profile.typeId);
+  const line = lifeTimeline(run.profile, run.schedule, eventById);
+  const previous = lifeNo === 2 ? run.lives[0] : null;
+  const motion = () => !isReducedMotion(ctx.store.settings);
+  let shownStage = null;
+  let specialCleanup = null;
+
+  ctx.setTitle(`${person.name} 씨의 ${L.lifeName[lifeNo]}`);
+  const ageEl = h('span', { class: 'life-head__age' });
+  const stageEl = h('span', { class: 'life-head__stage' });
+  const gauges = gaugeView();
+  const timeline = timelineView();
+  const society = societyMeters(run.life.society);
+  const main = h('div', { class: 'life-main', 'data-phase': 'event' });
+  const section = h('section', { class: `scene scene--play chapter--${person.id}` },
+    h('header', { class: 'life-head' },
+      h('div', { class: 'life-head__who' },
+        ctx.art ? h('div', { class: 'life-head__avatar' }, ctx.art(person.portrait)) : null,
+        h('div', {},
+          h('p', { class: 'life-head__name', text: `${person.name} · ${L.lifeName[lifeNo]}` }),
+          h('p', { class: 'life-head__when' }, ageEl, ' · ', stageEl))),
+      gauges.element),
+    main,
+    h('section', { class: 'society-strip panel stack', 'aria-labelledby': 'society-strip-title' },
+      h('div', { class: 'society-strip__head' },
+        h('h3', { id: 'society-strip-title', class: 'h3', text: L.societyTitle }),
+        h('p', { class: 'small muted', text: L.societyNote })),
+      society.element,
+      whyDetails()),
+    timeline.element);
+  ctx.root.append(section);
+  gauges.update(run.life.gauges);
+
+  function stopSpecial() {
+    if (!specialCleanup) return;
+    try { specialCleanup(); } catch (err) { console.error(err); }
+    specialCleanup = null;
+  }
+  function setHead(age, stage) {
+    ageEl.textContent = `${age}세`;
+    stageEl.textContent = stage.label;
+    timeline.update(stage.id);
+  }
+  function focusIn(el) {
+    if (!el) return;
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    el.focus();
+  }
+
+  function render() {
+    stopSpecial();
+    if (isOver(run.life)) {
+      run.lives[lifeNo - 1] = run.life;
+      ctx.go(lifeNo === 2 ? 'final' : 'ending');
+      return;
+    }
+    const at = line[run.life.index];
+    const stage = STAGES.find((s) => s.id === at.stage);
+    if (shownStage !== stage.id) showTransition(stage);
+    else showEvent(eventById(at.eventId), at, stage);
+  }
+
+  function showTransition(stage) {
+    main.dataset.phase = 'transition';
+    setHead(stage.age, stage);
+    society.update(run.life.society);
+    main.replaceChildren(h('div', { class: 'life-transition panel stack' },
+      h('p', { class: 'life-transition__age', 'aria-hidden': 'true', text: `${stage.age}세` }),
+      h('h2', { class: 'h2', text: `${L.stageIntro[stage.id]} · ${stage.age}세` }),
+      h('p', { class: 'lead', text: L.stageLine[stage.id] }),
+      h('div', { class: 'actions' }, button(L.continue, () => { shownStage = stage.id; render(); }))));
+    focusIn(main.querySelector('h2'));
+  }
+
+  function showEvent(event, at, stage) {
+    const special = SPECIAL_KINDS.includes(event.kind);
+    main.dataset.phase = special ? 'special' : 'event';
+    setHead(at.age, stage);
+    society.update(run.life.society, event.domain ?? null);
+    const kind = event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
+    const card = h('article', { class: `life-event life-event--${event.kind}` },
+      ctx.art ? h('div', { class: 'life-event__art' }, ctx.art(event.art)) : null,
+      h('div', { class: 'life-event__body stack' },
+        h('p', { class: 'eyebrow', text: kind }),
+        h('h2', { class: 'h2', text: event.title }),
+        event.speaker === 'self'
+          ? narration([event.text], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(person.portrait) })
+          : h('p', { class: 'lead', text: event.text })));
+    const slot = h('div', { class: 'life-slot stack' });
+    main.replaceChildren(card, slot);
+    if (special) startSpecial(event, slot);
+    else showChoices(event, slot);
+    focusIn(card.querySelector('h2'));
+  }
+
+  function showChoices(event, slot) {
+    const resolved = resolveEvent(event, run.life.society);
+    const before = previous?.history.find((x) => x.eventId === event.id)?.choiceId ?? null;
+    slot.append(h('div', { class: 'life-choices', role: 'group', 'aria-label': L.choicesLabel },
+      resolved.choices.map(({ choice, open, reason }) => h('button', {
+        class: `life-choice${open ? '' : ' is-locked'}`, type: 'button', 'aria-disabled': open ? null : 'true',
+        on: { click: () => (open ? pick(event, slot, choice.id) : explain(reason)) },
+      },
+      h('span', { class: 'life-choice__label' },
+        open ? null : h('span', { class: 'life-choice__lock', 'aria-hidden': 'true', text: '🔒 ' }),
+        open ? null : h('span', { class: 'sr-only', text: L.lockedSr }),
+        choice.label),
+      open ? null : h('span', { class: 'life-choice__reason', text: reason }),
+      before === choice.id ? h('span', { class: 'life-choice__badge', text: L.pastBadge }) : null))));
+  }
+
+  function explain(reason) {
+    ctx.sfx?.play('buzz');
+    ctx.announce(`${L.locked} ${reason}`);
+  }
+
+  function pick(event, slot, choiceId) {
+    const before = run.life;
+    run.life = applyChoice(run.life, choiceId, eventById);
+    ctx.sfx?.play('tap');
+    showOutcome(event, slot, before);
+  }
+
+  function startSpecial(event, slot) {
+    let settled = false;
+    const finish = (outcome) => {
+      if (settled) return;
+      settled = true;
+      const before = run.life;
+      run.life = applySpecialResult(run.life, outcome, eventById);
+      stopSpecial();
+      showOutcome(event, slot, before);
+    };
+    const box = h('div', { class: 'life-special stack' });
+    slot.append(skipButton(() => finish('skip')), box);
+    specialCleanup = runSpecial(event.kind, run.profile.typeId, box, ctx, { profile: run.profile, society: run.life.society, onDone: finish }) ?? null;
+  }
+
+  function showOutcome(event, slot, before) {
+    main.dataset.phase = 'outcome';
+    const after = run.life;
+    const entry = after.history[after.history.length - 1];
+    const deltas = GAUGES.map((k) => ({ k, d: after.gauges[k] - before.gauges[k] })).filter((x) => x.d !== 0);
+    const fact = event.factId ? FACTS[event.factId] : null;
+    const result = h('p', { class: 'life-outcome__result', text: entry.result || L.skipped });
+    slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
+      result,
+      deltas.length
+        ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, deltas.map(({ k, d }) =>
+          h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` })))
+        : h('p', { class: 'small muted', text: L.noChange }),
+      fact && entry.choiceId !== 'special:skip' ? factCard(fact) : null,
+      h('div', { class: 'actions' }, button(L.continue, render))));
+    gauges.update(after.gauges, before.gauges, { motion: motion() });
+    if (deltas.length) ctx.announce(deltas.map(({ k, d }) => `${L.gauges[k]} ${signed(d)}, 지금 ${after.gauges[k]}`).join('. '));
+    focusIn(result);
+  }
+
+  render();
+  return stopSpecial;
+}

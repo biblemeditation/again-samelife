@@ -31,7 +31,7 @@ export function prologueScene(ctx) {
         h('figcaption', { class: 'village__controls' }, h('div', { class: 'actions' }, toggles)),
       ),
       h('div', { class: 'facts' }, ['who-1in6', 'kr-registered', 'registered-vs-who'].map((id) => factCard(FACTS[id]))),
-      h('div', { class: 'actions' }, button(COPY.prologue.start, () => ctx.go('chapter', { chapterId: 'sight', step: 'intro' }))),
+      h('div', { class: 'actions' }, button(COPY.prologue.start, () => ctx.go('draw'))),
     ),
   );
 }
