@@ -119,3 +119,148 @@ test('gauge change is shown as text', async () => {
     await game.close();
   }
 });
+
+/** Plays until an ending or the final screen. Returns the titles of the events met, in order. */
+async function playToEnd(page, { fastForward = false, onEvent } = {}) {
+  const titles = [];
+  for (let i = 0; i < 160; i++) {
+    if (await page.locator('.scene--ending, .scene--final').count()) break;
+    const p = await phase(page);
+    if (p === 'event' || p === 'special') {
+      titles.push((await page.textContent('.life-event h2')).trim());
+      if (onEvent) await onEvent(p);
+      const ff = page.getByRole('button', { name: '빠르게 넘기기' });
+      if (p === 'event' && (await page.locator('.life-event--society, .life-event--encounter').count())) assert.equal(await ff.count(), 0, 'no fast-forward on society or encounter events');
+      if (fastForward && p === 'event' && (await page.locator('.life-event--life').count())) { await press(page, ff); continue; }
+    }
+    await step(page);
+  }
+  return titles;
+}
+
+async function changeSociety(page, names) {
+  await press(page, page.getByRole('button', { name: '사회 바꾸기' }));
+  await page.waitForSelector('.scene--society');
+  for (const name of names) await press(page, page.getByRole('button', { name }));
+  await press(page, page.getByRole('button', { name: '같은 삶 다시 살기' }));
+  await page.waitForSelector('.life-main');
+}
+
+test('full run: life 1 → society → life 2 → final', async () => {
+  const game = await openGame(server, '?who=sight&onset=disease&seed=3&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    await playToEnd(page);
+    await page.waitForSelector('.scene--ending');
+    const ending = await page.textContent('.scene--ending');
+    assert.match(ending, /모은 엔딩 1\/7/);
+    assert.match(ending, /지나온 삶/);
+    assert.equal(await page.locator('.ox-reveal .stamp').count(), 1);
+    assert.match(await page.textContent('.ox-reveal'), /내 답: O/);
+    assert.deepEqual(await runAxe(page), []);
+
+    await press(page, page.getByRole('button', { name: '사회 바꾸기' }));
+    await page.waitForSelector('.scene--society');
+    assert.match(await page.textContent('.budget'), /남은 예산 5/);
+    await press(page, page.getByRole('button', { name: '수어통역·쉬운 정보' }));
+    await press(page, page.getByRole('button', { name: '근로지원인 확대' }));
+    assert.match(await page.textContent('.budget'), /남은 예산 1/);
+    assert.equal(await page.getByRole('button', { name: '저상버스 100%' }).getAttribute('aria-disabled'), 'true');
+    assert.match(await page.textContent('.scene--society'), /한국어를 배우는 이주민/);
+    assert.match(await page.textContent('.policy-group[data-domain="info"] .policy-group__change'), /2 → 4/);
+    assert.deepEqual(await runAxe(page), []);
+    await press(page, page.getByRole('button', { name: '같은 삶 다시 살기' }));
+    await page.waitForSelector('.life-main');
+    assert.match(await page.textContent('.life-head__name'), /두 번째 삶/);
+
+    let badges = 0;
+    await playToEnd(page, { onEvent: async () => { badges += await page.locator('.life-choice__badge').count(); } });
+    assert.ok(badges > 0, 'life 2 marks the choices made in life 1');
+    await page.waitForSelector('.scene--final');
+    assert.equal(await page.locator('.final__ending').count(), 2);
+    assert.equal(await page.locator('.final__closing .line').count(), 2);
+    assert.equal(await page.locator('input[name="pledge"]').count(), 5);
+    assert.match(await page.textContent('.final'), /열린 문/);
+    assert.deepEqual(await runAxe(page), []);
+    assert.deepEqual(game.errors, []);
+  } finally {
+    await game.close();
+  }
+});
+
+test('life 2 keeps the same event order', async () => {
+  const game = await openGame(server, '?who=hearing&onset=childhood-illness&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    const first = await playToEnd(page);
+    await changeSociety(page, ['활동지원 시간 확대', '수어통역·쉬운 정보']);
+    const second = await playToEnd(page, { fastForward: true });
+    assert.deepEqual(second, first);
+    await page.waitForSelector('.scene--final');
+  } finally {
+    await game.close();
+  }
+});
+
+test('same choice can open in life 2', async () => {
+  const game = await openGame(server, '?who=mobility&onset=accident&seed=3&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    let target = null;
+    await playToEnd(page, {
+      onEvent: async (p) => {
+        if (target || p !== 'event') return;
+        const locked = page.locator('.life-choice[aria-disabled="true"]');
+        if (!(await locked.count())) return;
+        target = {
+          title: (await page.textContent('.life-event h2')).trim(),
+          label: (await locked.first().locator('.life-choice__text').textContent()).trim(),
+          domain: await page.getAttribute('.life-event', 'data-domain'),
+        };
+      },
+    });
+    assert.ok(target, 'a locked choice in life 1');
+    await press(page, page.getByRole('button', { name: '사회 바꾸기' }));
+    await page.waitForSelector('.scene--society');
+    const cards = page.locator(`.policy-group[data-domain="${target.domain}"] .policy:not(.policy--partial)`);
+    for (let i = 0; i < (await cards.count()); i++) await press(page, cards.nth(i));
+    await press(page, page.getByRole('button', { name: '같은 삶 다시 살기' }));
+    await page.waitForSelector('.life-main');
+    let found = false;
+    for (let i = 0; i < 160 && !found; i++) {
+      if ((await phase(page)) === 'event' && (await page.textContent('.life-event h2')).trim() === target.title) {
+        const choice = page.locator('.life-choice', { has: page.locator('.life-choice__text', { hasText: target.label }) });
+        assert.equal(await choice.getAttribute('aria-disabled'), null);
+        found = true;
+        break;
+      }
+      await step(page);
+    }
+    assert.ok(found, 'the same event comes back in life 2');
+  } finally {
+    await game.close();
+  }
+});
+
+test('endings gallery counts', async () => {
+  const game = await openGame(server, '?who=develop&seed=6&timers=off', {
+    initScript: () => localStorage.setItem('same-day/v2', JSON.stringify({ progress: { seed: 1, endingsSeen: ['dream', 'together'], pledge: null } })),
+  });
+  const { page } = game;
+  try {
+    await beginLife(page);
+    await playToEnd(page);
+    await page.waitForSelector('.scene--ending');
+    const id = await page.getAttribute('.scene--ending', 'data-ending');
+    const n = new Set(['dream', 'together', id]).size;
+    assert.match(await page.textContent('.gallery'), new RegExp(`모은 엔딩 ${n}/7`));
+    assert.equal(await page.locator('.gallery__item.is-seen').count(), n);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v2')).progress.endingsSeen);
+    assert.ok(saved.includes(id));
+  } finally {
+    await game.close();
+  }
+});

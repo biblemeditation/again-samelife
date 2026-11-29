@@ -149,7 +149,7 @@ export function playScene(ctx) {
     setHead(at.age, stage);
     society.update(run.life.society, event.domain ?? null);
     const kind = event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
-    const card = h('article', { class: `life-event life-event--${event.kind}` },
+    const card = h('article', { class: `life-event life-event--${event.kind}`, 'data-domain': event.domain ?? null },
       ctx.art ? h('div', { class: 'life-event__art' }, ctx.art(event.art)) : null,
       h('div', { class: 'life-event__body stack' },
         h('p', { class: 'eyebrow', text: kind }),
@@ -175,9 +175,23 @@ export function playScene(ctx) {
       h('span', { class: 'life-choice__label' },
         open ? null : h('span', { class: 'life-choice__lock', 'aria-hidden': 'true', text: '🔒 ' }),
         open ? null : h('span', { class: 'sr-only', text: L.lockedSr }),
-        choice.label),
+        h('span', { class: 'life-choice__text', text: choice.label })),
       open ? null : h('span', { class: 'life-choice__reason', text: reason }),
       before === choice.id ? h('span', { class: 'life-choice__badge', text: L.pastBadge }) : null))));
+    if (lifeNo === 2 && event.kind === 'life' && before) {
+      slot.append(h('div', { class: 'life-ff' },
+        button(L.fastForward, () => fastForward(event, before), { variant: 'ghost' }),
+        h('span', { class: 'small muted', text: L.fastForwardHint })));
+    }
+  }
+
+  function fastForward(event, choiceId) {
+    const before = run.life;
+    run.life = applyChoice(run.life, choiceId, eventById);
+    gauges.update(run.life.gauges, before.gauges, { motion: motion() });
+    const label = event.choices.find((c) => c.id === choiceId)?.label ?? '';
+    ctx.announce(`${L.fastForwarded} ${label}`);
+    render();
   }
 
   function explain(reason) {

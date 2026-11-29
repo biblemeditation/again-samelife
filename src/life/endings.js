@@ -15,3 +15,16 @@ export function closedDoors(life, events) {
   }
   return doors;
 }
+
+/** Choices that needed a society level and were open: the doors society kept open. */
+export function openDoors(life, events) {
+  const doors = [];
+  for (const h of life.history) {
+    const event = events.find((e) => e.id === h.eventId);
+    for (const c of event?.choices ?? []) {
+      if (c.requires && !(h.locked ?? []).includes(c.id)) doors.push({ eventId: h.eventId, choiceLabel: c.label });
+    }
+  }
+  return doors;
+}
+export const openDoorCount = (life, events) => openDoors(life, events).length;

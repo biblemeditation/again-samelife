@@ -14,6 +14,8 @@ import { prologueScene } from './scenes/prologue.js';
 import { drawScene } from './scenes/life/draw.js';
 import { playScene } from './scenes/life/play.js';
 import { endingScene } from './scenes/life/ending.js';
+import { societyScene } from './scenes/life/society.js';
+import { finalScene } from './scenes/life/final.js';
 import { singleEventScene } from './scenes/life/single.js';
 
 function boot() {
@@ -33,6 +35,8 @@ function boot() {
       draw: drawScene,
       play: playScene,
       ending: endingScene,
+      society: societyScene,
+      final: finalScene,
       event: singleEventScene,
     },
     services,
