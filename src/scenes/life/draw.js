@@ -20,7 +20,7 @@ function birthCard(ctx, run, person) {
       h('span', { class: 'idcard__label', text: C.cardLabel }),
       h('span', { class: 'idcard__type', text: person.label })),
     h('div', { class: 'idcard__body' },
-      ctx.art ? h('div', { class: 'persona__art' }, ctx.art(person.portrait, { label: `${person.name} 일러스트` })) : null,
+      ctx.art ? h('div', { class: 'persona__art' }, ctx.art(`${person.portrait}-child`, { label: `어린 ${person.name} 일러스트` })) : null,
       h('div', { class: 'persona__body' },
         h('h3', { id: 'birth-name', class: 'persona__name', tabindex: '-1', text: person.name }),
         h('p', { class: 'idcard__job', text: '0세 · 이제 막 태어났어요' }))),

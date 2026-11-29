@@ -8,7 +8,7 @@ import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
 import { isOver, resolveEvent, applyChoice, applySpecialResult } from '../../life/state.js';
-import { getRun, lifeTimeline } from '../../run.js';
+import { getRun, lifeTimeline, portraitKey } from '../../run.js';
 import { button, narration, factCard, skipButton } from '../../ui/widgets.js';
 import { societyMeters, whyDetails } from './society-view.js';
 import { runSpecial } from './specials.js';
@@ -77,6 +77,8 @@ export function playScene(ctx) {
   let specialCleanup = null;
 
   ctx.setTitle(`${person.name} 씨의 ${L.lifeName[lifeNo]}`);
+  const avatar = ctx.art ? h('div', { class: 'life-head__avatar' }) : null;
+  let avatarKey = null;
   const ageEl = h('span', { class: 'life-head__age' });
   const stageEl = h('span', { class: 'life-head__stage' });
   const gauges = gaugeView();
@@ -86,7 +88,7 @@ export function playScene(ctx) {
   const section = h('section', { class: `scene scene--play chapter--${person.id}` },
     h('header', { class: 'life-head' },
       h('div', { class: 'life-head__who' },
-        ctx.art ? h('div', { class: 'life-head__avatar' }, ctx.art(person.portrait)) : null,
+        avatar,
         h('div', {},
           h('p', { class: 'life-head__name', text: `${person.name} · ${L.lifeName[lifeNo]}` }),
           h('p', { class: 'life-head__when' }, ageEl, ' · ', stageEl))),
@@ -108,6 +110,8 @@ export function playScene(ctx) {
     specialCleanup = null;
   }
   function setHead(age, stage) {
+    const key = portraitKey(run.profile, stage.id, age);
+    if (avatar && key !== avatarKey) { avatarKey = key; avatar.replaceChildren(ctx.art(key)); }
     ageEl.textContent = `${age}세`;
     stageEl.textContent = stage.label;
     timeline.update(stage.id);
@@ -155,7 +159,7 @@ export function playScene(ctx) {
         h('p', { class: 'eyebrow', text: kind }),
         h('h2', { class: 'h2', text: event.title }),
         event.speaker === 'self'
-          ? narration([event.text], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(person.portrait) })
+          ? narration([event.text], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(portraitKey(run.profile, stage.id, at.age)) })
           : h('p', { class: 'lead', text: event.text })));
     const slot = h('div', { class: 'life-slot stack' });
     main.replaceChildren(card, slot);

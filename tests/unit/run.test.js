@@ -34,3 +34,14 @@ test('lifeTimeline gives every event a stage and an age that never go backwards'
     }
   }
 });
+
+test('portraitKey follows age: child until 20, plain adult before a later onset, old from 65', async () => {
+  const { portraitKey } = await import('../../src/run.js');
+  const late = startRun(3, { who: 'sight', onset: 'disease' }).profile;
+  assert.equal(portraitKey(late, 'school', 10), 'sight-child');
+  assert.equal(portraitKey(late, 'young', 22), 'sight-plain');
+  assert.equal(portraitKey(late, 'young', 28), 'sight');
+  assert.equal(portraitKey(late, 'old', 70), 'sight-old');
+  const born = startRun(4, { who: 'develop', onset: 'congenital' }).profile;
+  assert.equal(portraitKey(born, 'young', 22), 'develop');
+});

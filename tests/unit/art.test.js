@@ -34,3 +34,16 @@ test('art palette sticks to the design tokens and skin tones', () => {
     for (const c of colors) assert.ok(allowed.has(c), `${key}: ${c}`);
   }
 });
+
+test('every event and ending art key resolves, with child and old portraits for each person', async () => {
+  const { LIFE } = await import('../../src/content/life/index.js');
+  const keys = new Set([...LIFE.events.map((e) => e.art), ...LIFE.endings.map((e) => e.art)]);
+  for (const p of LIFE.protagonists) for (const v of ['', '-child', '-old', '-plain']) keys.add(`${p.portrait}${v}`);
+  assert.deepEqual([...keys].filter((k) => !ART_KEYS.includes(k)), []);
+});
+
+test('scenes are wide (320×160)', () => {
+  const scenes = ART_KEYS.filter((k) => k.startsWith('scene-'));
+  assert.equal(scenes.length, 8);
+  for (const k of scenes) assert.match(artMarkup(k), /^<svg [^>]*viewBox="0 0 320 160"/, k);
+});
