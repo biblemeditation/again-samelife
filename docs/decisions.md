@@ -226,3 +226,13 @@
 - minor (deferred): arcById unused export; swap's unused filter ignores `when`; no test for the starter-removed-when-nothing-left path
 - Ruling: reviewer's declined-to-judge items accepted (onset placement and closed catch-all predate this branch; dream share follows base ending design; art reuse by spec; data-* attributes harmless; no decline message by spec; eyebrow on a declined starter by spec; idioms 강의 듣기/공고를 봤어요 fine) — cost if wrong: one surfaces in community testing.
 - Result after fix pass: unit 182/182, E2E 37/37.
+
+## 결정 (플레이테스트 수정 계획 Phase 0~1)
+- Phase 0: 시뮬레이션을 `tests/support/simulate.js` 하나로 모으고, 균형 테스트와 `npm run playstats`가 같은 코드를 써요. 판정 숫자는 바뀌지 않았어요(188개 통과).
+- Phase 1: Ruling: 두 번째 삶에서 자동으로 넘기는 기준은 "첫 삶에서 만났고, 잠긴 선택과 결과 단계가 같고, 그때 고른 선택이 아직 열려 있음"이에요. 사회의 문턱·큰 하루·몸의 변화·지금의 나는 늘 다시 살아요. — 같은 사람이 같은 선택을 한다는 이야기와 균형 테스트(같은 선택 재현)가 같은 규칙을 쓰게 하려는 거예요. — 틀렸다면: 두 번째 삶에서 다른 선택을 해 보고 싶은 사람은 그럴 수 없어요(사회가 바꾼 순간만 고를 수 있어요).
+- Phase 1: Ruling: '빠르게 넘기기'를 지웠어요. 자동 진행이 같은 일을 클릭 없이 해요. — 틀렸다면: 두 번째 삶의 '삶의 순간'을 다시 읽고 싶은 사람은 요약 카드로만 봐요.
+- Phase 1: Ruling: 계획의 "전체 클릭 ≤ 85번"은 이번 단계에서 맞추지 못했어요(20판 평균 121 → 99번). 남은 클릭의 대부분은 첫 삶이라 Phase 3(장애 전 구간 압축)과 Phase 5(첫 5분) 뒤에 다시 재요. 두 번째 삶에서 직접 고르는 선택은 평균 11.9개로 목표(9~14개) 안이에요. — 틀렸다면: 한 판이 20분보다 길어요.
+- Phase 1: Ruling: 마지막 화면의 "바뀐 건 세상이었습니다"는 닫혔던 문이 하나라도 열렸거나 엔딩이 달라졌을 때만 나와요. 아니면 "세상은 아직 이 사람의 문까지 바뀌지 않았습니다"라고 말해요. — 틀렸다면: 게임의 마무리 문장이 덜 극적인 판이 생겨요(의도한 정직함이에요).
+- Phase 1: Ruling: 정책 카드의 "첫 삶의 문 N개가 열려요"는 그 카드 하나만 골랐을 때 기준이에요. 절반의 해결 카드 두 장을 합쳐 문이 열리는 경우는 칩에 나오지 않아요. — 틀렸다면: 조합으로만 열리는 문을 미리 알 수 없어요.
+- Phase 1: Ruling: 새 '다른 사람의 삶 살아 보기'는 방금 유형을 빼고 남은 세 유형의 등록 비율대로 뽑아요. 첫 뽑기의 확률은 그대로예요.
+- Phase 1 최종 검토: self-review (서브에이전트 없이). 발견: 없음.
