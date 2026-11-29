@@ -9,6 +9,10 @@ import { DEFAULT_SOCIETY, applyPolicies } from '../../src/life/society.js';
 import { endingFor, openDoorCount } from '../../src/life/endings.js';
 import { createRng } from '../../src/engine/rng.js';
 import { createBusStop, busStopStep, LOWFLOOR_BY_LEVEL } from '../../src/logic/busstop.js';
+import { settle } from '../../src/life/moments.js';
+import { DRIFT_RULES } from '../../src/content/life/drift.js';
+
+const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES };
 
 const PICKS = {
   sight: ['info-sign', 'info-voice', 'work-assistant'],
@@ -24,10 +28,13 @@ function busStop(society, rng) {
   return stop.result === 'on-time' ? 'success' : 'fail';
 }
 
-/** Lives a life; `replay` (life 1's history) makes life 2 repeat the same choice whenever it is open. */
+/** Lives a life; `replay` (life 1's history) makes life 2 repeat the same choice for the same event whenever it is open. */
 function live(profile, schedule, society, rng, replay = null) {
   let life = newLife(profile, schedule, society);
-  while (!isOver(life)) {
+  for (;;) {
+    // Same boundary steps as the play screen: the finished stage's moment, then the new stage's drift.
+    for (let s = settle(life, society, SETTLE); ; s = settle(life, society, SETTLE)) { life = s.life; if (!s.kind) break; }
+    if (isOver(life)) break;
     const ev = currentEvent(life, eventById);
     if (ev.kind === 'adapt') { life = applySpecialResult(life, 'success', eventById); continue; }
     if (ev.kind === 'big') {
@@ -36,7 +43,7 @@ function live(profile, schedule, society, rng, replay = null) {
       continue;
     }
     const open = resolveEvent(ev, society).choices.filter((c) => c.open);
-    const before = replay?.history[life.index]?.choiceId;
+    const before = replay?.history.find((h) => h.eventId === ev.id)?.choiceId;
     const pick = open.find((c) => c.choice.id === before) ?? open[Math.floor(rng() * open.length)];
     life = applyChoice(life, pick.choice.id, eventById);
   }
@@ -86,4 +93,23 @@ test('an ending that credits open doors only comes when doors were open', () => 
 test('every ending is reachable', () => {
   const seen = new Set(ROWS.flatMap((r) => r.endings));
   assert.deepEqual(LIFE.endings.map((e) => e.id).filter((id) => !seen.has(id)), []);
+});
+
+test('moments come 2–4.5 times per life on average', () => {
+  // The approved thresholds (≤3 / ≥8) decide the count; it lands near 4 of the 5 possible. 4.5 guards against runaway.
+  const lives = ROWS.flatMap((r) => r.lives);
+  const mean = lives.reduce((n, l) => n + l.history.filter((h) => h.kind === 'gauge').length, 0) / lives.length;
+  assert.ok(mean >= 2 && mean <= 4.5, `mean moments ${mean.toFixed(2)}`);
+});
+
+test('the second life meets different moments', () => {
+  const ids = (l) => l.history.filter((h) => h.kind === 'gauge').map((h) => h.eventId).join(',');
+  const differ = ROWS.filter((r) => ids(r.lives[0]) !== ids(r.lives[1])).length / ROWS.length;
+  assert.ok(differ > 0.3, `moments differ in ${differ.toFixed(2)}`);
+});
+
+test('gauges stick at 0 or 10 no more than before', () => {
+  const values = ROWS.flatMap((r) => r.lives.flatMap((l) => Object.values(l.gauges)));
+  const stuck = values.filter((v) => v === 0 || v === 10).length / values.length;
+  assert.ok(stuck <= 0.313, `saturated ${stuck.toFixed(3)}`);
 });

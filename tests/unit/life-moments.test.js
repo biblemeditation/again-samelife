@@ -57,11 +57,17 @@ test('a moment after the last event delays the end', () => {
 });
 
 test('drift clamps and records the real change', () => {
-  const { life, lines } = applyDrift(lifeWith(['s1'], { health: 10, relation: 9, independence: 5, dream: 5 }), 'school', SOCIETY, DRIFT_RULES);
-  assert.deepEqual(lines.map((l) => [l.id, l.effects]), [['relation-high', {}]]);
-  assert.equal(life.gauges.health, 10);
+  const { life, lines } = applyDrift(lifeWith(['s1'], { health: 0, relation: 5, independence: 5, dream: 9 }), 'school', SOCIETY, DRIFT_RULES);
+  assert.deepEqual(lines.map((l) => [l.id, l.effects]), [['health-low', { dream: -1 }], ['dream-strain', {}]]);
+  assert.equal(life.gauges.health, 0);
+  assert.equal(life.gauges.dream, 8);
   assert.equal(life.shifts[0].stage, 'school');
   assert.deepEqual(life.driftStages, ['school']);
+});
+
+test('a drift lift never lands on a gauge that is already high', () => {
+  const { lines } = applyDrift(lifeWith(['s1'], { health: 9, relation: 9, independence: 9, dream: 8 }), 'school', SOCIETY, DRIFT_RULES);
+  assert.deepEqual(lines.map((l) => l.id), []);
 });
 
 test('drift caps at two lines and honours 돌봄', () => {
