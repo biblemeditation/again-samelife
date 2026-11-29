@@ -144,7 +144,7 @@ test('history records locked choices for closedDoors', () => {
   const p = drawProfile(1, protagonists);
   const l = applyChoice(newLife(p, ['soc-young-0'], DEFAULT_SOCIETY), 'open', eventById);
   assert.deepEqual(l.history[0].locked, ['locked']);
-  assert.deepEqual(closedDoors(l, lifeEvents), [{ eventId: 'soc-young-0', choiceLabel: '선택 locked', reason: '아직 지원 제도가 없어요' }]);
+  assert.deepEqual(closedDoors(l, lifeEvents).map(({ eventId, choiceId, choiceLabel, reason }) => ({ eventId, choiceId, choiceLabel, reason })), [{ eventId: 'soc-young-0', choiceId: 'locked', choiceLabel: '선택 locked', reason: '아직 지원 제도가 없어요' }]);
 });
 
 test('special outcome applies success/fail/skip', () => {

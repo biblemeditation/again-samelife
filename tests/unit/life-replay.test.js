@@ -77,3 +77,26 @@ test('in simulation, life 2 asks for 9–14 direct decisions on average and neve
     assert.ok(Math.min(...counts) >= 5, `fewest ${Math.min(...counts)}`);
   }
 });
+
+test('lifeChanged: a door opened or the ending changed', async () => {
+  const { lifeChanged } = await import('../../src/life/endings.js');
+  const endings = [{ id: 'up', when: (g) => g.dream >= 9 }, { id: 'quiet' }];
+  const g = (dream) => ({ health: 5, relation: 5, independence: 5, dream });
+  const first = { gauges: g(5), flags: [], history: [{ eventId: 'g', locked: ['b'] }] };
+  assert.equal(lifeChanged(first, { gauges: g(5), flags: [], history: [{ eventId: 'g', locked: ['b'] }] }, [gated], endings), false);
+  assert.equal(lifeChanged(first, { gauges: g(5), flags: [], history: [{ eventId: 'g', locked: [] }] }, [gated], endings), true, 'door opened');
+  assert.equal(lifeChanged(first, { gauges: g(9), flags: [], history: [{ eventId: 'g', locked: ['b'] }] }, [gated], endings), true, 'ending changed');
+});
+
+test('drawProfile can leave out the person just met, keeping the others in proportion', async () => {
+  const { drawProfile } = await import('../../src/life/schedule.js');
+  const { LIFE: content } = await import('../../src/content/life/index.js');
+  const counts = {};
+  for (let seed = 1; seed <= 600; seed++) {
+    const p = drawProfile(seed, content.protagonists, { exclude: 'mobility' });
+    counts[p.typeId] = (counts[p.typeId] ?? 0) + 1;
+  }
+  assert.equal(counts.mobility, undefined);
+  assert.ok(counts.hearing > counts.sight && counts.hearing > counts.develop, JSON.stringify(counts));
+  assert.equal(drawProfile(5, content.protagonists, { who: 'sight', exclude: 'sight' }).typeId, 'sight', 'an explicit ?who= still wins');
+});

@@ -35,6 +35,11 @@ export function doorChanges(first, second, events) {
   return { closed, opened, stillClosed, unmet, stillClosedDomains };
 }
 
+/** Whether the changed society reached this person: a closed door opened, or the life ended differently. */
+export function lifeChanged(first, second, events, endings) {
+  return doorChanges(first, second, events).opened.length > 0 || endingFor(first, endings).id !== endingFor(second, endings).id;
+}
+
 /** Life 1's closed doors this one policy, on its own, would have opened. */
 export function doorsOpenedBy(policy, first, events, base) {
   const level = clampLevel(base[policy.domain] + (policy.effects[policy.domain] ?? 0));

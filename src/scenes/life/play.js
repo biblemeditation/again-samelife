@@ -11,6 +11,7 @@ import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
 import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome } from '../../life/state.js';
 import { settle } from '../../life/moments.js';
+import { replayPick } from '../../life/replay.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
 import { button, narration, factCard, skipButton } from '../../ui/widgets.js';
 import { societyMeters, whyDetails } from './society-view.js';
@@ -86,7 +87,7 @@ export function playScene(ctx) {
   let shownStage = null;
   let specialCleanup = null;
   let pendingDrift = null;
-  let carry = ''; // a message waiting to be read together with the next one (fast-forward → drift)
+  let replayed = []; // life 2: moments repeated on their own since the last stage card
 
   ctx.setTitle(`${person.name} 씨의 ${L.lifeName[lifeNo]}`);
   const avatar = ctx.art ? h('div', { class: 'life-head__avatar' }) : null;
@@ -130,9 +131,7 @@ export function playScene(ctx) {
     timeline.update(stage.id);
   }
   function say(text) {
-    const message = [carry, text].filter(Boolean).join(' ');
-    carry = '';
-    if (message) ctx.announce(message);
+    if (text) ctx.announce(text);
   }
   function focusIn(el) {
     if (!el) return;
@@ -149,14 +148,52 @@ export function playScene(ctx) {
     if (settled.kind === 'drift') pendingDrift = { lines: settled.lines, before };
     gauges.update(run.life.gauges); // clears the last "+1" pops
     if (isOver(run.life)) {
+      if (replayed.length) { showRecap(); return; }
       run.lives[lifeNo - 1] = run.life;
       ctx.go(lifeNo === 2 ? 'final' : 'ending');
       return;
     }
     const at = lifeTimeline(run.profile, run.life.schedule, eventById)[run.life.index];
     const stage = STAGES.find((s) => s.id === at.stage);
-    if (shownStage !== stage.id) showTransition(stage);
-    else showEvent(eventById(at.eventId), at, stage);
+    if (shownStage !== stage.id) { showTransition(stage); return; }
+    const event = eventById(at.eventId);
+    // Life 2: where society changed nothing, the same person makes the same choice — it goes by on its own.
+    const again = lifeNo === 2 ? replayPick(event, run.life.society, previous) : null;
+    if (again) { repeat(event, again); render(); return; }
+    showEvent(event, at, stage);
+  }
+
+  function repeat(event, choiceId) {
+    const before = run.life.gauges;
+    const outcome = choiceId.startsWith('special:') ? choiceId.slice('special:'.length) : null;
+    run.life = outcome ? applySpecialResult(run.life, outcome, eventById) : applyChoice(run.life, choiceId, eventById);
+    const label = outcome ? COPY.ending.outcomeWord[outcome] : (event.choices.find((c) => c.id === choiceId)?.label ?? '');
+    const effects = Object.fromEntries(GAUGES.map((k) => [k, run.life.gauges[k] - before[k]]).filter(([, d]) => d));
+    replayed.push({ title: event.title, label, effects });
+  }
+
+  /** The moments life 2 repeated since the last card, as a list; empties the queue. */
+  function recapBlock() {
+    if (!replayed.length) return null;
+    const items = replayed;
+    replayed = [];
+    return h('div', { class: 'replay stack' },
+      h('p', { class: 'replay__title', text: L.replayTitle }),
+      h('p', { class: 'small muted', text: L.replayNote }),
+      h('ul', { class: 'replay__list' }, items.map((x) => h('li', { class: 'replay__item' },
+        h('span', { class: 'replay__text' }, h('span', { class: 'muted', text: `${x.title} · ` }), x.label),
+        Object.keys(x.effects).length ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, chips(x.effects)) : null))));
+  }
+
+  function showRecap() {
+    main.dataset.phase = 'recap';
+    const count = replayed.length;
+    main.replaceChildren(h('div', { class: 'life-transition panel stack' },
+      h('h2', { class: 'h2', text: L.replayEnd }),
+      recapBlock(),
+      h('div', { class: 'actions' }, button(L.continue, render))));
+    say(L.replaySaid(count));
+    focusIn(main.querySelector('h2'));
   }
 
   function showTransition(stage) {
@@ -164,22 +201,29 @@ export function playScene(ctx) {
     setHead(stage.age, stage);
     society.update(run.life.society);
     const drift = pendingDrift?.lines.length ? pendingDrift : null;
+    const repeatedCount = replayed.length;
+    const recap = recapBlock();
+    const intro = lifeNo === 2 && stage.id === STAGES[0].id ? h('p', { class: 'life-transition__note', text: L.replayIntro }) : null;
     main.replaceChildren(h('div', { class: 'life-transition panel stack' },
       h('p', { class: 'life-transition__age', 'aria-hidden': 'true', text: `${stage.age}세` }),
       h('h2', { class: 'h2', text: `${L.stageIntro[stage.id]} · ${stage.age}세` }),
       h('p', { class: 'lead', text: L.stageLine[stage.id] }),
+      intro,
+      recap,
       drift ? h('div', { class: 'drift stack' },
         h('p', { class: 'drift__title', text: L.driftTitle }),
         h('ul', { class: 'drift__lines' }, drift.lines.map((l) => h('li', { class: 'drift__line' },
           h('span', { class: 'drift__text', text: l.text }),
           Object.keys(l.effects).length ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, chips(l.effects)) : null)))) : null,
       h('div', { class: 'actions' }, button(L.continue, () => { shownStage = stage.id; pendingDrift = null; render(); }))));
+    // Read what the card shows: the repeated moments, then the drift's reasons and numbers (spec §4.2).
+    const spoken = [repeatedCount ? L.replaySaid(repeatedCount) : ''];
     if (drift) {
       gauges.update(run.life.gauges, drift.before, { motion: motion() });
-      // Read what the card shows: the reasons, then the numbers (spec §4.2; also keeps it apart from a fast-forward message).
       const change = deltaSentence(drift.before, run.life.gauges);
-      say(`${L.driftTitle}: ${drift.lines.map((l) => l.text).join(' ')}${change ? ` ${change}` : ''}`);
+      spoken.push(`${L.driftTitle}: ${drift.lines.map((l) => l.text).join(' ')}${change ? ` ${change}` : ''}`);
     }
+    say(spoken.filter(Boolean).join(' '));
     focusIn(main.querySelector('h2'));
   }
 
@@ -211,22 +255,6 @@ export function playScene(ctx) {
     const resolved = resolveEvent(event, run.life.society);
     const before = previous?.history.find((x) => x.eventId === event.id)?.choiceId ?? null;
     slot.append(choiceButtons(resolved, { onPick: (id) => pick(event, slot, id), onLocked: explain, badgeFor: (id) => id === before }));
-    if (lifeNo === 2 && event.kind === 'life' && before) {
-      slot.append(h('div', { class: 'life-ff' },
-        button(L.fastForward, () => fastForward(event, before), { variant: 'ghost' }),
-        h('span', { class: 'small muted', text: L.fastForwardHint })));
-    }
-  }
-
-  function fastForward(event, choiceId) {
-    const before = run.life;
-    run.life = applyChoice(run.life, choiceId, eventById);
-    gauges.update(run.life.gauges, before.gauges, { motion: motion() });
-    const label = event.choices.find((c) => c.id === choiceId)?.label ?? '';
-    const change = deltaSentence(before.gauges, run.life.gauges);
-    carry = `${L.fastForwarded} ${label}.${change ? ` ${change}.` : ''}`;
-    render();
-    if (carry) say('');
   }
 
   /** For a story scene: where the story goes next, or how it ended. */

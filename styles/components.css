@@ -223,7 +223,6 @@
 @media (max-width: 420px) { .timeline { font-size: 0.72rem; } .gauges { gap: var(--space-2); } }
 
 /* ── Life game: ending, society, final ─────────────── */
-.life-ff { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .ending-hero { display: grid; gap: var(--space-4); align-items: center; }
 @media (min-width: 760px) { .ending-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } }
 .ending-hero__art { border-radius: var(--radius-large); overflow: hidden; aspect-ratio: 2 / 1; background: var(--ch-soft); box-shadow: var(--lift); }
@@ -275,6 +274,12 @@
 .policy__meta { display: flex; gap: var(--space-2); margin-top: 2px; font-size: 0.8rem; font-weight: 700; }
 .policy__cost { padding: 0 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
 .policy__tag { padding: 0 8px; border-radius: 999px; border: 1px dashed var(--ink-muted); }
+.policy__doors { padding: 0 8px; border-radius: 999px; background: var(--ch-soft); border: 1px solid var(--ch-strong); }
+.policy__far { padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-muted); font-weight: 600; }
+.policy__meta { flex-wrap: wrap; }
+.final__again { display: grid; gap: var(--space-3); }
+.final__again-item { display: grid; gap: var(--space-1); justify-items: start; }
+.draw__note { padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--surface-2); font-weight: 700; }
 .policy__helps { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--signal); background: var(--surface); border-radius: var(--radius-small); }
 
 .final__lives { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
@@ -288,6 +293,11 @@
 .drift__title { font-weight: 800; font-size: var(--step--1); }
 .drift__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .drift__line { display: grid; gap: var(--space-1); }
+.life-transition__note { padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--ch-soft); font-weight: 700; text-align: left; }
+.replay { text-align: left; justify-self: stretch; padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--surface); border-left: 4px solid var(--ch-strong); }
+.replay__title { font-weight: 800; font-size: var(--step--1); }
+.replay__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font-size: var(--step--1); }
+.replay__item { display: grid; gap: var(--space-1); padding-top: var(--space-1); border-top: 1px dashed var(--line); }
 .recap__shift { list-style: '↳ '; }
 .arc-note { font-weight: 700; padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--ch-soft); }
 .stories { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--step--1); }

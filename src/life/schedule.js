@@ -14,13 +14,15 @@ export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 5, middle: 4,
 const ORDER = STAGES.map((s) => s.id);
 const ENCOUNTER_STAGES = ['school', 'young'];
 
-export function drawProfile(seed, protagonists, { who, onset } = {}) {
+export function drawProfile(seed, protagonists, { who, onset, exclude } = {}) {
   const rng = createRng(seed >>> 0);
   let protagonist = protagonists.find((p) => p.id === who);
   if (!protagonist) {
-    const weights = chapterWeights(REGISTRY, protagonists.map((p) => p.id));
-    const pick = weightedPick(protagonists.map((p) => ({ id: p.id, weight: weights[p.id] || 1 })), rng);
-    protagonist = protagonists.find((p) => p.id === pick.id);
+    // `exclude` leaves out the person just met ("다른 사람의 삶"); the rest keep their registered proportions.
+    const pool = protagonists.filter((p) => p.id !== exclude);
+    const weights = chapterWeights(REGISTRY, pool.map((p) => p.id));
+    const pick = weightedPick(pool.map((p) => ({ id: p.id, weight: weights[p.id] || 1 })), rng);
+    protagonist = pool.find((p) => p.id === pick.id);
   }
   const variant = weightedPick(protagonist.variants, rng);
   const onsetEntry = protagonist.onsets.find((o) => o.key === onset) ?? weightedPick(protagonist.onsets, rng);
