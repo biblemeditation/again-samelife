@@ -207,3 +207,22 @@
 - Task 5: Ruling: 단단한 일상 is checked before 함께 지은 삶 — it was never reached (0/800) because earlier endings caught every eligible life — cost if wrong: a few lives with strong relations read 단단한 일상 instead of 함께 지은 삶.
 - Task 5: Ruling: fixed the deferred brittle E2E (life-2 order test compared drift counts via an array property) because the new balance made it fail; drifts is now non-enumerable — cost if wrong: none.
 - Task 5: Result (400 seeds): saturation 0.273, moments 3.2/life, arcs 2.07/life (all 20 met), ended 100% of finished, overlap < 0.48, events 24.0/life; endings L1 changer 37 · closed 29 · together 15 · self 13 · steady 6 | L2 dream 37 · self 30 · changer 22, ending changes 65%.
+
+## 최종 검토 (이야기 줄기)
+- fixed I1 variety (only the random sim looked varied; engaged players met the same arcs; 9 standalone moments unreachable) — starters are swapped lazily (only when one comes up while two arcs run) with a seeded pick; a stage's first '삶의 순간' offers a starter in 60% of stages (seeded), later slots prefer standalone; 강아지 and 그림 now end in 청소년 (also fixes the 15-year-old-dog-at-30 slip); 중년 gains one regular slot; two standalone 청년 moments added (첫 집밥, 원데이 클래스) — tests "a starter waits its turn…", "a player who always starts stories meets two or more arcs, and every arc now and then" (min 5%), "standalone moments all appear, and none takes over" RED→GREEN.
+- fixed I2 society doors never changed the branch — 7 arcs (운동, 밴드, 진학, 첫 직장, 독립, 부모님 돌봄, 늦깎이 공부) now give the opened door its own next scene — "society doors open their own branch in at least six arcs" RED→GREEN.
+- fixed I3 body/sense wording the regex missed (걸어온, 음악 듣기/들었어요, 짐을 나르며, 뒹굴며, 손만 흔들었어요, 걸음이 아니라) — widened word list with idiom allow-list — "arc scenes make no body or sense assumptions" RED→GREEN.
+- fixed I4 declines were neutral — each non-starting choice gives one small gain that fits its text; a never-start player sim guards that society still changes the ending (closed L1 ≤ 0.55, ending changes > 0.5) — "declining a story still gives the moment a small result" RED→GREEN.
+- Ruling: I5 arcs-per-life goal — kept the user-informed change (about two per life): random picker ≥ 1.2, a player who opens every story ≥ 2.0 (measured 1.46 / 2.35); 3–5 would need ~+6 events per life — cost if wrong: the user wanted more stories per single life; told to the user before the review and again in the final message.
+- Ruling: 중년 STAGE_TARGET 3 → 4 (with 청년 5) and the length bound 25.2 → 25.5 events (measured 25.3) — the two extra slots are what let arcs from every start stage appear (middle arcs went from 1–3% to ≥5%) — cost if wrong: about two more events per life than before arcs (~1 minute).
+- Ruling: advocate flags stay on four access-themed arc endings (접근성 앱, 누구나 일하는 회사, 높은 화단, 경사로) and were removed from the bookstore rescue — spec §6 only named 봉사; these four lower someone's threshold — cost if wrong: 세상을 바꾼 삶 stays near 30% in life 1.
+- minor (deferred): some effects still unexplained by their text (반려견 교실 건강−1, 텃밭 관계−1, 진학 준비 건강−1, "떨렸지만" costs)
+- minor (deferred): family-structure assumptions (손주, 형제들) and "할머니·할아버지 선생님" wording
+- minor (deferred): sight/hand idioms (눈길이 가는, 얼굴을 익혔어요, 눈앞에 두었어요, 지켜보며, 손이 떨렸어요)
+- minor (deferred): narrative slips — coding 'user' path asks someone who quit to teach; neighbor "moves far" then "나란히 나이 들어"
+- minor (deferred): four middle-age arcs still have no second branch (부모님 돌봄 got one via its door)
+- minor (deferred): final screen storyList has no label; arcEnd note lacks a closing period; TTS of "(2/4)"
+- minor (deferred): fast-forward skips the arc note and ending line
+- minor (deferred): arcById unused export; swap's unused filter ignores `when`; no test for the starter-removed-when-nothing-left path
+- Ruling: reviewer's declined-to-judge items accepted (onset placement and closed catch-all predate this branch; dream share follows base ending design; art reuse by spec; data-* attributes harmless; no decline message by spec; eyebrow on a declined starter by spec; idioms 강의 듣기/공고를 봤어요 fine) — cost if wrong: one surfaces in community testing.
+- Result after fix pass: unit 182/182, E2E 37/37.

@@ -42,7 +42,7 @@ test('stages and targets', () => {
   assert.deepEqual(STAGES.map((s) => s.id), ['child', 'school', 'teen', 'young', 'middle', 'old']);
   assert.deepEqual(STAGES.map((s) => s.age), [0, 8, 14, 20, 35, 65]);
   assert.deepEqual(STAGES.map((s) => s.label), ['어린 시절', '학교', '청소년', '청년', '중년', '노년']);
-  assert.deepEqual(STAGE_TARGET, { child: 2, school: 3, teen: 3, young: 5, middle: 3, old: 2 });
+  assert.deepEqual(STAGE_TARGET, { child: 2, school: 3, teen: 3, young: 5, middle: 4, old: 2 });
 });
 
 test('same seed gives the same profile and schedule', () => {

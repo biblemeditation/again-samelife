@@ -1,7 +1,7 @@
 // "지금의 나": a gauge at ≤3 or ≥9 adds a moment at the end of a stage; at each new stage the gauges move each other.
 // Pure functions over a life. The seed schedule stays as it is; moments are inserted into this life only.
 import { lifeTimeline } from './timeline.js';
-import { placeArcs } from './arcs.js';
+import { placeArcs, swapStarter } from './arcs.js';
 
 export const GAUGE_LOW = 3;
 export const GAUGE_HIGH = 9;
@@ -78,8 +78,12 @@ export function settle(life, society, { events, eventById, rules, arcsById = nul
     let lines = [];
     if (needDrift) ({ life, lines } = applyDrift(life, to, society, rules));
     // The new stage's story scenes take their places once its drift is known.
-    if (needArcs) life = placeArcs(life, to, { arcsById, events, eventById });
+    if (needArcs) life = placeArcs(life, to, { arcsById, eventById });
     return { life, kind: needDrift ? 'drift' : 'arcs', lines };
+  }
+  if (arcsById) {
+    const swapped = swapStarter(life, { events, eventById });
+    if (swapped !== life) return { life: swapped, kind: 'swap', lines: [] };
   }
   return { life, kind: null, lines: [] };
 }

@@ -5,14 +5,18 @@ export const LATER_ARCS = [
   arc('band', '밴드', [
     step('teen', { start: scene('scene-school', '밴드 결성', '친구들이 밴드를 만들자고 해요.', [
       go('join', '밴드에 들어가기', { relation: 1 }, '창고에서 첫 합주를 했어요.', 'band'),
-      pass('study', '공부에 집중하기', {}, '밴드 대신 내 계획을 지켰어요.'),
+      pass('study', '공부에 집중하기', { independence: 1 }, '밴드 대신 내 계획을 지켰어요.'),
     ]) }),
     step('young', { band: scene('scene-street', '첫 공연', '작은 공연장에서 첫 공연을 할 수 있대요.', [
       go('play', '무대에 서기', { dream: 1, health: -1 }, '떨렸지만 박수가 쏟아졌어요.', 'stage'),
-      gate('open', '누구나 오는 공연으로 만들기', 'mobility', 4, '공연장에 경사로와 자막 안내가 없어요', { relation: 1 }, '경사로와 자막을 갖춘 공연장에서 모두가 함께 즐겼어요.', { path: 'stage' }),
+      gate('open', '누구나 오는 공연으로 만들기', 'mobility', 4, '공연장에 경사로와 엘리베이터가 없어요', { relation: 1 }, '경사로를 갖춘 공연장에서 모두가 함께 즐겼어요.', { path: 'access' }),
       go('quit', '밴드 그만두기', { independence: 1, dream: -1 }, '각자의 길을 가기로 했어요.', 'quit'),
     ]) }),
     step('middle', {
+      access: scene('scene-street', '모두의 무대', '누구나 오는 공연이 입소문을 탔어요. 지역 축제에서 무대를 맡아 달래요.', [
+        go('festival', '축제 무대 맡기', { dream: 1, health: -1 }, '객석의 모두가 같은 노래를 불렀어요.', 'veteran'),
+        go('share', '다른 밴드에 방법 알려 주기', { relation: 1 }, '누구나 오는 공연을 만드는 법을 나눴어요.', 'veteran'),
+      ]),
       stage: scene('scene-office', '데뷔 제안', '음반 회사에서 연락이 왔어요.', [
         go('sign', '음반 내기', { dream: 1, health: -1 }, '우리 노래가 라디오에 나왔어요.', 'veteran'),
         go('indie', '동네 무대 지키기', { relation: 1 }, '단골 관객들과 오래 함께했어요.', 'veteran'),
@@ -29,7 +33,7 @@ export const LATER_ARCS = [
       ]),
       solo: scene('scene-home', '손주와 악기', '손주가 악기를 가르쳐 달래요.', [
         end('teach', '가르쳐 주기', { relation: 1 }, '함께 노래 한 곡을 완성했어요.', '음악이 손주에게 이어졌어요'),
-        end('listen', '함께 음악 듣기', { health: 1 }, '나란히 앉아 옛 노래를 들었어요.', '음악은 늘 곁에 있었어요'),
+        end('listen', '함께 음악 즐기기', { health: 1 }, '나란히 앉아 옛 노래를 즐겼어요.', '음악은 늘 곁에 있었어요'),
       ]),
     }),
   ]),
@@ -37,7 +41,7 @@ export const LATER_ARCS = [
   arc('parttime', '아르바이트', [
     step('teen', { start: scene('scene-cafe', '첫 아르바이트', '방학 동안 동네 빵집에서 일할 사람을 구해요.', [
       go('work', '일해 보기', { independence: 1, health: -1 }, '첫 월급으로 가족에게 선물을 샀어요.', 'bakery'),
-      pass('rest', '방학은 쉬기', {}, '푹 쉬며 다음 학기를 준비했어요.'),
+      pass('rest', '방학은 쉬기', { health: 1 }, '푹 쉬며 다음 학기를 준비했어요.'),
     ]) }),
     step('young', { bakery: scene('scene-cafe', '빵집 주인의 제안', '빵집 주인이 제빵을 제대로 배워 보지 않겠냐고 해요.', [
       go('learn', '제빵 배우기', { dream: 1, health: -1 }, '새벽마다 반죽을 배웠어요.', 'baker'),
@@ -58,14 +62,18 @@ export const LATER_ARCS = [
   arc('study', '진학', [
     step('teen', { start: scene('scene-school', '진학 상담', '대학에 가서 더 공부하고 싶은 분야가 생겼어요.', [
       go('prepare', '진학 준비하기', { dream: 1, health: -1 }, '목표가 생기니 하루가 빨리 갔어요.', 'college'),
-      pass('work', '바로 일하기로 하기', {}, '일하며 내 길을 찾기로 했어요.'),
+      pass('work', '바로 일하기로 하기', { independence: 1 }, '일하며 내 길을 찾기로 했어요.'),
     ]) }),
     step('young', { college: scene('scene-school', '대학 생활', '수업이 어렵고 과제가 많아요.', [
-      gate('support', '학생지원센터의 학습 지원 받기', 'education', 4, '학교에 학습 지원 센터가 없어요', { dream: 1 }, '필요한 지원을 받으며 수업을 따라갔어요.', { path: 'research' }),
+      gate('support', '학생지원센터의 학습 지원 받기', 'education', 4, '학교에 학습 지원 센터가 없어요', { dream: 1, independence: 1 }, '필요한 지원을 받으며 수업을 따라갔어요.', { path: 'supported' }),
       go('group', '스터디 모임 만들기', { relation: 1, health: -1 }, '함께 밤새 공부했어요.', 'research'),
       go('job', '졸업하고 바로 취업하기', { independence: 1 }, '배운 것을 일터에서 써 보기로 했어요.', 'career'),
     ]) }),
     step('middle', {
+      supported: scene('scene-school', '지원이 열어 준 길', '학습 지원 덕분에 끝까지 공부했어요. 학생지원센터에서 함께 일하자고 해요.', [
+        end('center', '학생지원센터에서 일하기', { relation: 1 }, '지원이 필요한 학생들의 길잡이가 됐어요.', '배움의 문을 다음 사람에게 열어 줬어요'),
+        end('research', '연구를 이어 가기', { dream: 1 }, '지원을 받으며 쌓은 실력으로 연구자가 됐어요.', '연구자가 됐어요'),
+      ]),
       research: scene('scene-office', '연구의 길', '교수님이 연구를 계속해 보자고 해요.', [
         end('phd', '연구자가 되기', { dream: 1 }, '내 이름이 들어간 논문이 나왔어요.', '연구자가 됐어요'),
         end('teach', '가르치는 일 하기', { relation: 1 }, '후배들에게 배운 것을 나눠요.', '배운 것을 가르치는 사람이 됐어요'),
@@ -80,7 +88,7 @@ export const LATER_ARCS = [
   arc('volunteer', '봉사 동아리', [
     step('teen', { start: scene('scene-street', '봉사 동아리', '동네 문제를 함께 해결하는 봉사 동아리가 있대요.', [
       go('join', '동아리 들기', { relation: 1 }, '첫 활동으로 동네 지도를 만들었어요.', 'help'),
-      pass('later', '나중에 해 보기', {}, '지금은 내 일에 집중하기로 했어요.'),
+      pass('later', '나중에 해 보기', { independence: 1 }, '지금은 내 일에 집중하기로 했어요.'),
     ]) }),
     step('young', { help: scene('scene-street', '불편한 길', '동네 지도를 만들다 보니 계단만 있는 입구가 많았어요.', [
       go('report', '구청에 개선 요청하기', { relation: 1 }, '주민 서명을 모아 요청서를 냈어요.', 'activist'),
@@ -105,7 +113,7 @@ export const LATER_ARCS = [
   arc('love', '사랑', [
     step('young', { start: scene('scene-cafe', '마음이 가는 사람', '모임에서 자꾸 눈길이 가는 사람이 생겼어요.', [
       go('ask', '먼저 차 한잔 하자고 하기', { relation: 1 }, '두 시간이 십 분처럼 지나갔어요.', 'date'),
-      pass('wait', '천천히 지켜보기', {}, '마음은 잠시 아껴 두기로 했어요.'),
+      pass('wait', '천천히 지켜보기', { independence: 1 }, '마음은 잠시 아껴 두기로 했어요.'),
     ]) }),
     step('middle', { date: scene('scene-home', '함께하는 삶', '오래 만난 사람과 앞으로를 이야기해요.', [
       go('marry', '함께 살기로 하기', { relation: 1 }, '작은 결혼식을 올렸어요.', 'together'),
@@ -113,12 +121,12 @@ export const LATER_ARCS = [
     ]) }),
     step('old', {
       together: scene('scene-park', '오래된 우리', '함께한 지 수십 년이 지났어요.', [
-        end('trip', '둘만의 여행 떠나기', { relation: 1 }, '처음 만났던 곳을 다시 찾았어요.', '오래 함께 걸어온 사람이 곁에 있어요'),
+        end('trip', '둘만의 여행 떠나기', { relation: 1 }, '처음 만났던 곳을 다시 찾았어요.', '오래 함께해 온 사람이 곁에 있어요'),
         end('home', '집에서 함께 차 마시기', { health: 1 }, '창가에서 나란히 차를 마셔요.', '같은 창가에서 함께 나이 들었어요'),
       ]),
       apart: scene('scene-cafe', '따로 또 같이', '여전히 일주일에 한 번 만나요.', [
         end('keep', '이대로 지내기', { relation: 1 }, '서로의 삶을 응원하며 지내요.', '서로의 삶을 지키며 사랑했어요'),
-        end('closer', '가까이 이사하기', { relation: 1 }, '걸음이 아니라 마음이 가까운 곳으로 이사했어요.', '나이 들어 더 가까워졌어요'),
+        end('closer', '가까이 이사하기', { relation: 1 }, '서로의 집이 가까운 곳으로 이사했어요. 저녁마다 차를 마셔요.', '나이 들어 더 가까워졌어요'),
       ]),
     }),
   ]),
@@ -126,13 +134,19 @@ export const LATER_ARCS = [
   arc('firstjob', '첫 직장', [
     step('young', { start: scene('scene-office', '첫 출근', '드디어 첫 직장에 출근해요.', [
       go('eager', '열심히 배우기', { dream: 1, health: -1 }, '모르는 건 메모하며 하나씩 익혔어요.', 'work'),
-      gate('support', '업무 지원을 받으며 일하기', 'work', 4, '회사에 업무 지원 제도가 없어요', { independence: 1 }, '필요한 지원을 받으며 실력을 마음껏 냈어요.', { path: 'work' }),
-      pass('elsewhere', '다른 길을 찾아보기', {}, '이 회사는 나와 맞지 않는 것 같아 다른 길을 찾았어요.'),
+      gate('support', '업무 지원을 받으며 일하기', 'work', 4, '회사에 업무 지원 제도가 없어요', { independence: 1 }, '필요한 지원을 받으며 실력을 마음껏 냈어요.', { path: 'supported' }),
+      pass('elsewhere', '다른 길을 찾아보기', { independence: 1 }, '이 회사는 나와 맞지 않는 것 같아 다른 길을 찾았어요.'),
     ]) }),
-    step('middle', { work: scene('scene-office', '갈림길', '승진 제안과 창업 아이디어가 동시에 왔어요.', [
+    step('middle', {
+      supported: scene('scene-office', '지원과 함께 자란 일', '업무 지원을 받으며 실력을 쌓았어요. 회사가 지원 제도를 넓히는 일을 맡아 달래요.', [
+        go('policy', '제도 넓히는 일 맡기', { relation: 1, health: -1 }, '다른 동료들도 필요한 지원을 받게 됐어요.', 'leader'),
+        go('startup', '경험을 살려 창업하기', { dream: 1, relation: -1 }, '누구나 함께 일하는 회사를 차렸어요.', 'founder'),
+      ]),
+      work: scene('scene-office', '갈림길', '승진 제안과 창업 아이디어가 동시에 왔어요.', [
       go('promote', '승진해서 팀 이끌기', { independence: 1 }, '팀장이 됐어요.', 'leader'),
       go('startup', '회사를 나와 창업하기', { dream: 2, health: -1, relation: -1 }, '작은 사무실에서 새 일을 시작했어요.', 'founder'),
-    ]) }),
+    ]),
+    }),
     step('old', {
       leader: scene('scene-office', '은퇴하는 날', '오랜 회사를 떠나는 날이에요.', [
         end('speech', '송별회에서 인사하기', { relation: 1 }, '함께 일한 사람들의 박수를 받았어요.', '오래 일한 자리를 잘 마쳤어요'),
@@ -148,13 +162,19 @@ export const LATER_ARCS = [
   arc('independent', '독립', [
     step('young', { start: scene('scene-home', '독립', '혼자 살 집을 구하고 있어요.', [
       go('move', '혼자 살아 보기', { independence: 1, health: -1 }, '작은 원룸이 내 첫 집이 됐어요.', 'alone'),
-      gate('service', '생활 지원 서비스를 이용하며 혼자 살기', 'care', 4, '동네에 생활 지원 서비스가 부족해요', { independence: 1 }, '필요한 도움을 골라 쓰며 내 집에서 살기 시작했어요.', { path: 'alone' }),
-      pass('stay', '조금 더 가족과 살기', {}, '독립은 조금 미루기로 했어요.'),
+      gate('service', '생활 지원 서비스를 이용하며 혼자 살기', 'care', 4, '동네에 생활 지원 서비스가 부족해요', { independence: 1 }, '필요한 도움을 골라 쓰며 내 집에서 살기 시작했어요.', { path: 'supported' }),
+      pass('stay', '조금 더 가족과 살기', { relation: 1 }, '독립은 조금 미루기로 했어요.'),
     ]) }),
-    step('middle', { alone: scene('scene-street', '동네 사람들', '이 동네에서 산 지 오래됐어요. 이웃들이 반상회에 나와 달래요.', [
+    step('middle', {
+      supported: scene('scene-home', '내가 고른 도움', '생활 지원을 받으며 사는 삶이 익숙해졌어요. 동네 모임에서 경험을 나눠 달래요.', [
+        go('share', '경험 나누기', { relation: 1 }, '혼자 살기를 준비하는 이웃들이 용기를 얻었어요.', 'neighbor'),
+        go('own', '내 생활에 집중하기', { independence: 1 }, '필요한 도움을 골라 쓰며 내 생활을 꾸렸어요.', 'quiet'),
+      ]),
+      alone: scene('scene-street', '동네 사람들', '이 동네에서 산 지 오래됐어요. 이웃들이 반상회에 나와 달래요.', [
       go('join', '반상회 나가기', { relation: 1, health: -1 }, '이웃들 얼굴을 하나씩 익혔어요.', 'neighbor'),
       go('quiet', '조용히 지내기', { independence: 1 }, '나만의 리듬으로 지냈어요.', 'quiet'),
-    ]) }),
+    ]),
+    }),
     step('old', {
       neighbor: scene('scene-park', '마을 어른', '동네 아이들이 나를 "할머니·할아버지 선생님"이라고 불러요.', [
         end('help', '동네 일 거들기', { relation: 1 }, '골목 축제를 함께 준비했어요.', '동네의 어른이 됐어요'),
@@ -171,7 +191,7 @@ export const LATER_ARCS = [
     step('young', { start: scene('scene-street', '첫 여행', '처음으로 혼자 멀리 떠나 볼 기회가 생겼어요.', [
       go('go', '떠나기', { dream: 1, health: -1 }, '낯선 도시에서 오래 기억할 하루를 보냈어요.', 'trip'),
       gate('access', '누구나 이용하는 교통으로 여행하기', 'mobility', 4, '여행지 교통이 모두에게 열려 있지 않아요', { dream: 1 }, '저상버스와 안내가 잘된 길로 편하게 다녀왔어요.', { path: 'trip' }),
-      pass('home', '집 근처에서 쉬기', {}, '가까운 공원에서 쉬었어요.'),
+      pass('home', '집 근처에서 쉬기', { health: 1 }, '가까운 공원에서 쉬었어요.'),
     ]) }),
     step('middle', { trip: scene('scene-office', '해외 일 제안', '여행에서 만난 사람이 해외에서 함께 일하자고 해요.', [
       go('abroad', '해외로 가기', { dream: 2, relation: -1, health: -1 }, '새 나라에서 새 일을 시작했어요.', 'abroad'),
@@ -192,7 +212,7 @@ export const LATER_ARCS = [
   arc('garden', '텃밭', [
     step('young', { start: scene('scene-park', '작은 텃밭', '주말농장 분양 공고를 봤어요.', [
       go('grow', '텃밭 가꾸기', { health: 1, relation: -1 }, '처음 딴 상추가 정말 맛있었어요.', 'garden'),
-      pass('pot', '화분 하나로 시작하기', {}, '창가 화분에서 방울토마토가 자라요.'),
+      pass('pot', '화분 하나로 시작하기', { health: 1 }, '창가 화분에서 방울토마토가 자라요.'),
     ]) }),
     step('middle', { garden: scene('scene-park', '도시 농부', '텃밭 이웃들이 마을 정원을 함께 만들자고 해요.', [
       go('village', '마을 정원 만들기', { relation: 1 }, '빈터가 꽃밭이 됐어요.', 'village'),
@@ -213,31 +233,43 @@ export const LATER_ARCS = [
   arc('caregiving', '부모님 돌봄', [
     step('middle', { start: scene('scene-hospital', '부모님이 편찮으세요', '부모님이 편찮으셔서 돌봄이 필요해요.', [
       go('family', '가족이 돌아가며 돌보기', { relation: 1, health: -1 }, '형제들과 요일을 나눠 돌봤어요.', 'care'),
-      gate('service', '돌봄 서비스와 함께 돌보기', 'care', 4, '돌봄 서비스 대기가 길어 차례가 오지 않아요', { relation: 1 }, '전문 돌봄과 가족의 시간이 함께했어요.', { path: 'care' }),
-      pass('visit', '자주 찾아뵙기', {}, '주말마다 찾아가 식사를 함께했어요.'),
+      gate('service', '돌봄 서비스와 함께 돌보기', 'care', 4, '돌봄 서비스 대기가 길어 차례가 오지 않아요', { relation: 1, health: 1 }, '전문 돌봄과 가족의 시간이 함께했어요.', { path: 'shared' }),
+      pass('visit', '자주 찾아뵙기', { relation: 1 }, '주말마다 찾아가 식사를 함께했어요.'),
     ]) }),
-    step('old', { care: scene('scene-home', '돌봄이 남긴 것', '부모님과 함께한 시간을 돌아봐요.', [
+    step('old', {
+      shared: scene('scene-home', '함께 나눈 돌봄', '돌봄 서비스 덕분에 부모님 곁을 지키면서 내 삶도 이어 갔어요.', [
+        end('both', '돌봄을 나눈 이야기 남기기', { relation: 1 }, '돌봄을 나누는 방법을 글로 남겼어요.', '돌봄을 나누며 부모님 곁을 지켰어요'),
+        end('guide', '서비스 이용법 알려 주기', { relation: 1, health: -1 }, '같은 길을 가는 가족들에게 이용법을 알려 줘요.', '돌봄의 길을 다음 가족에게 열어 줬어요'),
+      ]),
+      care: scene('scene-home', '돌봄이 남긴 것', '부모님과 함께한 시간을 돌아봐요.', [
       end('thanks', '고마움을 기록하기', { relation: 1 }, '부모님과 나눈 이야기를 글로 남겼어요.', '부모님 곁을 지켰어요'),
       end('help', '돌봄 가족 모임 돕기', { relation: 1 }, '같은 길을 가는 가족들에게 경험을 나눠요.', '돌봄의 경험을 나눴어요'),
-    ]) }),
+    ]),
+    }),
   ]),
 
   arc('latestudy', '늦깎이 공부', [
     step('middle', { start: scene('scene-school', '늦깎이 학생', '예전에 못다 한 공부를 다시 해 보고 싶어요.', [
       go('night', '야간 강의 듣기', { dream: 1, health: -1 }, '퇴근 후 강의실로 향했어요.', 'study'),
-      gate('online', '원격 강의로 공부하기', 'info', 4, '원격 강의에 자막과 쉬운 자료가 없어요', { dream: 1 }, '내 속도로 원격 강의를 들었어요.', { path: 'study' }),
-      pass('book', '책으로 혼자 공부하기', {}, '도서관 책으로 조금씩 공부했어요.'),
+      gate('online', '원격 강의로 공부하기', 'info', 4, '원격 강의에 자막과 쉬운 자료가 없어요', { dream: 1, independence: 1 }, '내 속도로 원격 강의를 들었어요.', { path: 'online' }),
+      pass('book', '책으로 혼자 공부하기', { independence: 1 }, '도서관 책으로 조금씩 공부했어요.'),
     ]) }),
-    step('old', { study: scene('scene-school', '졸업식', '드디어 학위를 받는 날이에요.', [
+    step('old', {
+      online: scene('scene-home', '집에서 받은 학위', '원격 강의로 집에서 공부를 마쳤어요.', [
+        end('make', '누구나 듣는 강의 만들기', { relation: 1, health: -1 }, '자막과 쉬운 자료를 갖춘 강의를 직접 만들었어요.', '배움을 누구에게나 열었어요'),
+        end('enjoy', '다음 공부 고르기', { health: 1 }, '다음엔 무엇을 배울지 설레요.', '평생 배우는 사람이 됐어요'),
+      ]),
+      study: scene('scene-school', '졸업식', '드디어 학위를 받는 날이에요.', [
       end('lecture', '배운 것을 강의하기', { dream: 1 }, '평생교육원에서 강의를 맡았어요.', '늦게 배운 것을 가르치게 됐어요'),
       end('enjoy', '배움 자체를 즐기기', { health: 1 }, '다음엔 무엇을 배울지 설레요.', '평생 배우는 사람이 됐어요'),
-    ]) }),
+    ]),
+    }),
   ]),
 
   arc('shop', '가게', [
     step('middle', { start: scene('scene-cafe', '동네 가게', '오래 꿈꾸던 작은 가게를 열 기회가 생겼어요.', [
       go('open', '가게 열기', { dream: 1, health: -1 }, '간판을 다는 날 손이 떨렸어요.', 'shop'),
-      pass('wait', '조금 더 준비하기', {}, '서두르지 않기로 했어요.'),
+      pass('wait', '조금 더 준비하기', { independence: 1 }, '서두르지 않기로 했어요.'),
     ]) }),
     step('old', { shop: scene('scene-cafe', '동네 지킴이', '가게가 동네 사랑방이 됐어요.', [
       end('keep', '가게 계속 지키기', { relation: 1 }, '단골들이 오늘도 들러요.', '동네 가게를 지켰어요'),
@@ -248,7 +280,7 @@ export const LATER_ARCS = [
   arc('dreamagain', '다시 만난 꿈', [
     step('middle', { start: scene('scene-home', '어릴 적 꿈', '오래된 일기장에서 어릴 적 꿈을 발견했어요.', [
       go('try', '다시 도전하기', { dream: 1, health: -1 }, '주말마다 조금씩 준비했어요.', 'dream'),
-      pass('smile', '웃으며 덮어 두기', {}, '그때의 나에게 미소를 보냈어요.'),
+      pass('smile', '웃으며 덮어 두기', { health: 1 }, '그때의 나에게 미소를 보냈어요.'),
     ]) }),
     step('old', { dream: scene('scene-park', '꿈의 무대', '오래 준비한 꿈을 펼칠 날이 왔어요.', [
       end('do', '해내기', { dream: 1 }, '어릴 적 내가 바라던 모습이 됐어요.', '어릴 적 꿈을 이뤘어요'),

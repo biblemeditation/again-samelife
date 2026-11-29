@@ -66,11 +66,20 @@ test('due steps fill this stage life slots in seed order and keep earlier entrie
   assert.deepEqual(dueSteps(life.arcs, arcsById, 'school', life.schedule), [], 'a placed step is not due again');
 });
 
-test('starters beyond capacity are swapped at stage start', () => {
+test('a starter waits its turn and is swapped only when it comes up while two arcs are active', () => {
   const arcs = { a: { step: 1, path: 'x', ended: false, ending: null }, b: { step: 1, path: 'p', ended: false, ending: null } };
-  const life = placeArcs(lifeWith(['c1', 's1', 'arc-c-1-start', 't1'], arcs, 1), 'school', DEPS);
-  // s1 gave its slot to arc a and is free again, so it takes the place of the starter that has no room.
-  assert.deepEqual(life.schedule, ['c1', 'arc-a-2-x', 's1', 't1']);
+  let life = placeArcs(lifeWith(['c1', 's1', 'arc-c-1-start', 't1'], arcs, 1), 'school', DEPS);
+  assert.deepEqual(life.schedule, ['c1', 'arc-a-2-x', 'arc-c-1-start', 't1'], 'not swapped up front');
+  life = { ...life, index: 2, arcStages: life.arcStages };
+  const deps = { events: EVENTS, eventById: byId, rules: [], arcsById };
+  const swapped = settle(life, SOCIETY, deps);
+  assert.equal(swapped.kind, 'swap');
+  const put = swapped.life.schedule[2];
+  assert.ok(['s1', 's2', 's3'].includes(put), `a standalone school moment, got ${put}`);
+  assert.deepEqual(settle(life, SOCIETY, deps).life.schedule, swapped.life.schedule, 'the same life swaps the same way');
+  assert.equal(settle(swapped.life, SOCIETY, deps).kind, null);
+  const free = { ...life, arcs: { a: arcs.a } };
+  assert.equal(settle(free, SOCIETY, deps).kind, null, 'with room, the starter stays');
 });
 
 test('due steps overflow at the end of their own stage', () => {

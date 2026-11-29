@@ -2,13 +2,13 @@
 // Pure functions over a life. Only starters enter the seed schedule; follow-ups are placed when their stage begins.
 import { STAGES } from './schedule.js';
 import { lifeTimeline } from './timeline.js';
+import { createRng } from '../engine/rng.js';
 
 export const ARC_MAX_ACTIVE = 2;
 // As many extra scenes as can be due at once, so a due scene always shows in its own stage.
 export const ARC_OVERFLOW = ARC_MAX_ACTIVE;
 
 const stageIndex = (id) => STAGES.findIndex((s) => s.id === id);
-const isFollowUp = (e) => Boolean(e?.arc && e.arc.step > 1);
 const isStarter = (e) => Boolean(e?.arc && e.arc.step === 1);
 
 export const flattenArcs = (arcs) => arcs.flatMap((a) => a.steps.flatMap((s) => Object.values(s.variants)));
@@ -38,9 +38,9 @@ export function dueSteps(state, arcsById, stageId, scheduled = []) {
 
 /**
  * When a stage begins: due arc scenes take this stage's '삶의 순간' slots (standalone first, then starters, in seed order),
- * the rest are added at the stage's end, and starters beyond the free capacity give way to unused standalone moments.
+ * and the rest are added at the stage's end, so every due scene shows in its own stage.
  */
-export function placeArcs(life, stageId, { arcsById, events, eventById }) {
+export function placeArcs(life, stageId, { arcsById, eventById }) {
   if (life.arcStages.includes(stageId)) return life;
   const schedule = [...life.schedule];
   const line = lifeTimeline(life.profile, schedule, eventById);
@@ -53,18 +53,28 @@ export function placeArcs(life, stageId, { arcsById, events, eventById }) {
   const slots = [...standalone, ...starters];
   const filled = Math.min(due.length, slots.length);
   for (let k = 0; k < filled; k++) schedule[slots[k]] = due[k];
-  const overflow = due.slice(filled, filled + ARC_OVERFLOW);
-  const capacity = Math.max(0, ARC_MAX_ACTIVE - activeArcs(life.arcs).length);
-  const waiting = starters.filter((j) => isStarter(eventById(schedule[j]))).slice(capacity);
-  const unused = events.filter((e) => e.kind === 'life' && !e.arc && e.stage === stageId
-    && (e.types.includes('all') || e.types.includes(life.profile.typeId)) && !schedule.includes(e.id));
-  const drop = new Set();
-  waiting.forEach((j, i) => { if (unused[i]) schedule[j] = unused[i].id; else drop.add(j); });
   const last = inStage.length ? inStage[inStage.length - 1] : life.index - 1;
-  const kept = schedule.filter((_, j) => !drop.has(j) || j > last);
-  const at = last + 1 - [...drop].filter((j) => j <= last).length;
-  kept.splice(at, 0, ...overflow);
-  return { ...life, schedule: kept, arcStages: [...life.arcStages, stageId] };
+  schedule.splice(last + 1, 0, ...due.slice(filled, filled + ARC_OVERFLOW));
+  return { ...life, schedule, arcStages: [...life.arcStages, stageId] };
+}
+
+/**
+ * A starter that comes up while two stories are running gives way to an unused standalone moment of its stage,
+ * picked by the seed (so the same life swaps the same way). Starters wait until they actually come up.
+ */
+export function swapStarter(life, { events, eventById }) {
+  const ev = life.index < life.schedule.length ? eventById(life.schedule[life.index]) : null;
+  if (!isStarter(ev) || activeArcs(life.arcs).length < ARC_MAX_ACTIVE) return life;
+  const unused = events.filter((e) => e.kind === 'life' && !e.arc && e.stage === ev.stage
+    && (e.types.includes('all') || e.types.includes(life.profile.typeId)) && !life.schedule.includes(e.id));
+  const schedule = [...life.schedule];
+  if (unused.length) {
+    const rng = createRng(((life.profile.seed >>> 0) ^ Math.imul(life.index + 1, 2654435761)) >>> 0);
+    schedule[life.index] = unused[Math.floor(rng() * unused.length)].id;
+  } else {
+    schedule.splice(life.index, 1);
+  }
+  return { ...life, schedule };
 }
 
 /** The stories this life started, with their ending line, or null while the story is still going. */
@@ -72,4 +82,3 @@ export function arcStories(life, arcsById) {
   return Object.entries(life.arcs ?? {}).map(([id, s]) => ({ id, title: arcsById[id]?.title ?? id, ending: s.ended ? s.ending : null }));
 }
 
-export { isFollowUp };

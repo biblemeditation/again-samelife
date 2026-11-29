@@ -40,6 +40,14 @@ export const LIFE_EVENTS = [
     c('talk', '친구와 밤새 이야기하기', { relation: 1 }, '같은 고민을 하는 친구가 있어 든든했어요.'),
   ]),
   // 청년
+  ev('life-young-cooking', 'young', 'scene-home', '첫 집밥', '처음으로 친구들을 집에 초대해 밥을 차려요.', [
+    c('cook', '직접 요리하기', { independence: 1 }, '조금 짰지만 다들 맛있게 먹었어요.'),
+    c('potluck', '각자 한 가지씩 가져오기', { relation: 1 }, '식탁이 가득 찼어요.'),
+  ]),
+  ev('life-young-class', 'young', 'scene-school', '원데이 클래스', '퇴근 후 배워 보고 싶은 원데이 클래스가 있어요.', [
+    c('try', '신청하기', { dream: 1 }, '새로운 재미를 하나 찾았어요.'),
+    c('rest', '오늘은 쉬기', { health: 1 }, '푹 쉬고 다음 기회를 노리기로 했어요.'),
+  ]),
   ev('life-young-license', 'young', 'scene-office', '자격증 공부', '일에 필요한 자격증 시험이 있어요.', [
     c('study', '도전하기', { dream: 1, health: -1 }, '밤을 새워 공부했고, 합격했어요.'),
     c('rest', '이번엔 쉬기', { health: 1 }, '몸을 먼저 챙기기로 했어요.'),

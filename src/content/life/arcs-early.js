@@ -5,8 +5,8 @@ export const EARLY_ARCS = [
   arc('dog', '강아지', [
     step('child', { start: scene('scene-home', '강아지가 왔어요', '집에 작은 강아지가 왔어요. 이름을 지어 줘야 해요.', [
       go('name', '이름 짓고 밥 챙기기 맡기', { relation: 1 }, '"콩이"라고 이름 지었어요. 아침마다 밥을 챙겨요.', 'care'),
-      go('play', '같이 노는 담당 하기', { relation: 1 }, '콩이와 마당에서 뒹굴며 놀았어요.', 'play'),
-      pass('parents', '부모님께 맡기기', {}, '콩이는 부모님이 돌보기로 했어요.'),
+      go('play', '같이 노는 담당 하기', { relation: 1 }, '콩이와 마당에서 신나게 놀았어요.', 'play'),
+      pass('parents', '부모님께 맡기기', { relation: 1 }, '콩이는 부모님이 돌보기로 했어요.'),
     ]) }),
     step('school', {
       care: scene('scene-home', '말을 안 듣는 콩이', '콩이가 말을 잘 안 들어요. 동네에 반려견 교실이 있대요.', [
@@ -20,25 +20,21 @@ export const EARLY_ARCS = [
     }),
     step('teen', {
       trained: scene('scene-hospital', '콩이의 봉사', '훈련을 잘 받은 콩이에게 요양원 방문 봉사 제안이 왔어요.', [
-        go('visit', '함께 방문 봉사 하기', { relation: 1 }, '어르신들이 콩이를 기다리게 됐어요.', 'old'),
-        go('rest', '집에서 쉬게 하기', { health: 1 }, '콩이도 나도 푹 쉬었어요.', 'old'),
+        end('visit', '함께 방문 봉사 하기', { relation: 1, health: -1 }, '어르신들이 콩이를 기다리게 됐어요.', '콩이와 함께 이웃을 돌봤어요'),
+        end('rest', '집에서 함께 쉬기', { health: 1 }, '콩이도 나도 느긋한 날들을 보냈어요.', '콩이와 느긋한 날들을 보냈어요'),
       ]),
       gentle: scene('scene-home', '나이 든 콩이', '콩이가 예전보다 많이 자요. 수의사 선생님이 이제 나이가 들었대요.', [
-        go('stay', '콩이 곁을 더 지키기', { relation: 1, dream: -1 }, '공부 시간을 조금 줄이고 콩이 곁에 있었어요.', 'old'),
-        go('share', '가족과 돌봄 순서 정하기', { independence: 1 }, '가족 모두가 번갈아 콩이를 돌봤어요.', 'old'),
+        end('stay', '콩이 곁을 더 지키기', { relation: 1, dream: -1 }, '공부 시간을 조금 줄이고 콩이 곁에 있었어요.', '콩이 곁을 끝까지 지켰어요'),
+        end('share', '가족과 돌봄 순서 정하기', { independence: 1 }, '가족 모두가 번갈아 콩이를 돌봤어요.', '가족 모두가 콩이를 돌봤어요'),
       ]),
     }),
-    step('young', { old: scene('scene-park', '콩이와의 작별', '열다섯 살 콩이가 무지개다리를 건넜어요.', [
-      end('album', '사진첩 만들기', { relation: 1 }, '콩이와의 날들을 사진첩에 담았어요.', '콩이와 함께 자랐어요'),
-      end('shelter', '보호소에서 봉사하기', { relation: 1 }, '다른 강아지들에게 콩이에게 받은 사랑을 나눠요.', '콩이가 남긴 사랑을 나눴어요'),
-    ]) }),
   ]),
 
   arc('drawing', '그림', [
     step('child', { start: scene('scene-school', '그림 그리기 대회', '동네 그림 그리기 대회가 열려요.', [
       go('enter', '대회에 나가기', { dream: 1 }, '큰 종이에 우리 가족을 그렸어요.', 'draw'),
       go('home', '집에서 마음껏 그리기', { independence: 1 }, '방 벽 한쪽이 내 그림으로 가득해졌어요.', 'draw'),
-      pass('play', '친구랑 놀기', {}, '그림 대신 친구와 하루를 보냈어요.'),
+      pass('play', '친구랑 놀기', { relation: 1 }, '그림 대신 친구와 하루를 보냈어요.'),
     ]) }),
     step('school', { draw: scene('scene-school', '미술 시간', '선생님이 내 그림을 칭찬하며 미술 학원 이야기를 꺼냈어요.', [
       go('academy', '미술 학원 다니기', { dream: 1, relation: -1 }, '친구들과 놀 시간은 줄었지만 실력이 늘었어요.', 'serious'),
@@ -47,22 +43,12 @@ export const EARLY_ARCS = [
     ]) }),
     step('teen', {
       serious: scene('scene-school', '미술 입시', '미술 대학에 가고 싶어요. 준비할 게 많아요.', [
-        go('prepare', '입시 준비하기', { dream: 1, health: -1 }, '밤늦게까지 그렸어요.', 'pro'),
-        go('own', '내 방식대로 그리기', { independence: 1 }, '입시 대신 나만의 그림책을 만들기 시작했어요.', 'hobby'),
+        end('prepare', '입시 준비하기', { dream: 1, health: -1 }, '밤늦게까지 그렸어요.', '그림의 길에 들어섰어요'),
+        end('own', '내 방식대로 그리기', { independence: 1 }, '입시 대신 나만의 그림책을 만들었어요.', '나만의 그림책을 만들었어요'),
       ]),
       fun: scene('scene-street', '벽화 동아리', '동아리에서 동네 담벼락에 벽화를 그리자고 해요.', [
-        go('mural', '벽화 그리기', { relation: 1 }, '담벼락이 밝아졌어요. 동네 사람들이 고맙대요.', 'hobby'),
-        go('show', '작은 전시회 열기', { dream: 1, relation: -1 }, '준비하느라 친구들과 다퉜지만 전시는 멋졌어요.', 'pro'),
-      ]),
-    }),
-    step('young', {
-      pro: scene('scene-office', '그림으로 일하기', '일러스트 일을 해 보자는 연락이 왔어요.', [
-        end('freelance', '프리랜서로 일하기', { dream: 1 }, '내 그림이 책 표지에 실렸어요.', '그림으로 일하는 사람이 됐어요'),
-        end('steady', '회사 다니며 주말에 그리기', { health: 1 }, '주말마다 그림을 그려요.', '그림은 평생 친구가 됐어요'),
-      ]),
-      hobby: scene('scene-cafe', '그림 모임', '그림 그리는 사람들 모임에 초대받았어요.', [
-        end('join', '모임에 나가기', { relation: 1 }, '매주 모여 그리며 친구가 늘었어요.', '그림으로 사람들을 만났어요'),
-        end('alone', '혼자 그리기', { independence: 1 }, '조용히 나만의 그림을 쌓아 갔어요.', '그림은 나만의 쉼터가 됐어요'),
+        end('mural', '벽화 그리기', { relation: 1, health: -1 }, '담벼락이 밝아졌어요. 동네 사람들이 고맙대요.', '동네 담벼락에 그림을 남겼어요'),
+        end('show', '작은 전시회 열기', { dream: 1, relation: -1 }, '준비하느라 친구들과 다퉜지만 전시는 멋졌어요.', '첫 전시회를 열었어요'),
       ]),
     }),
   ]),
@@ -70,7 +56,7 @@ export const EARLY_ARCS = [
   arc('neighbor', '옆집 친구', [
     step('child', { start: scene('scene-yard', '옆집 아이', '옆집에 같은 또래 아이가 이사 왔어요.', [
       go('hello', '먼저 인사하기', { relation: 1 }, '"우리 같이 놀래?" 그날부터 매일 만났어요.', 'friend'),
-      pass('shy', '다음에 인사하기', {}, '오늘은 멀찍이서 손만 흔들었어요.'),
+      pass('shy', '다음에 인사하기', { independence: 1 }, '오늘은 멀찍이서 웃기만 했어요.'),
     ]) }),
     step('teen', { friend: scene('scene-school', '다른 학교', '중학교가 갈라졌어요. 옆집 친구와 만날 시간이 줄었어요.', [
       go('keep', '주말마다 만나기', { relation: 1, dream: -1 }, '공부 시간을 쪼개 주말마다 만났어요.', 'close'),
@@ -78,7 +64,7 @@ export const EARLY_ARCS = [
     ]) }),
     step('young', {
       close: scene('scene-home', '친구의 이사', '옆집 친구가 멀리 이사 간대요. 짐 싸는 걸 도와 달래요.', [
-        go('help', '이사 돕기', { relation: 1, health: -1 }, '짐을 나르며 어릴 적 이야기를 했어요.', 'close'),
+        go('help', '이사 돕기', { relation: 1, health: -1 }, '짐 정리를 도우며 어릴 적 이야기를 했어요.', 'close'),
         go('gift', '선물로 마음 전하기', { independence: 1 }, '새집에 둘 화분을 선물했어요.', 'close'),
       ]),
       apart: scene('scene-cafe', '뜻밖의 연락', '오랫동안 연락이 없던 옆집 친구에게서 메시지가 왔어요.', [
@@ -101,13 +87,19 @@ export const EARLY_ARCS = [
   arc('sport', '운동', [
     step('school', { start: scene('scene-yard', '운동 동아리', '학교에 새 운동 동아리가 생겼어요.', [
       go('join', '동아리 들기', { health: 1 }, '땀 흘리며 친구들과 웃었어요.', 'play'),
-      gate('together', '누구나 함께하는 통합 체육 수업 듣기', 'education', 4, '학교에 모두가 함께하는 체육 수업이 아직 없어요', { health: 1 }, '내 몸에 맞는 방법으로 운동을 시작했어요.', { path: 'play' }),
-      pass('cheer', '응원하기', {}, '친구들을 응원하며 즐거웠어요.'),
+      gate('together', '누구나 함께하는 통합 체육 수업 듣기', 'education', 4, '학교에 모두가 함께하는 체육 수업이 아직 없어요', { health: 1, independence: 1 }, '내 몸에 맞는 방법으로 운동을 시작했어요.', { path: 'together' }),
+      pass('cheer', '응원하기', { relation: 1 }, '친구들을 응원하며 즐거웠어요.'),
     ]) }),
-    step('teen', { play: scene('scene-yard', '대회 제안', '코치 선생님이 대회에 나가 보자고 해요.', [
-      go('team', '선수반 들어가기', { dream: 1, health: -1 }, '매일 훈련했어요.', 'athlete'),
-      go('fun', '즐기면서 하기', { relation: 1 }, '승패보다 함께하는 게 좋았어요.', 'fun'),
-    ]) }),
+    step('teen', {
+      play: scene('scene-yard', '대회 제안', '코치 선생님이 대회에 나가 보자고 해요.', [
+        go('team', '선수반 들어가기', { dream: 1, health: -1 }, '매일 훈련했어요.', 'athlete'),
+        go('fun', '즐기면서 하기', { relation: 1 }, '승패보다 함께하는 게 좋았어요.', 'fun'),
+      ]),
+      together: scene('scene-yard', '함께하는 팀', '통합 체육 수업에서 만난 친구들이 팀을 꾸리자고 해요.', [
+        go('mixed', '통합 팀 꾸리기', { relation: 1, dream: 1, health: -1 }, '모두가 함께할 수 있는 경기 방식을 우리가 만들었어요.', 'fun'),
+        go('athlete', '내 방식으로 선수반 도전하기', { dream: 1, health: -1 }, '나에게 맞춘 훈련법으로 시작했어요.', 'athlete'),
+      ]),
+    }),
     step('young', {
       athlete: scene('scene-park', '큰 무대', '전국 대회 출전권을 땄어요.', [
         end('compete', '대회에 나가기', { dream: 1 }, '최선을 다했어요. 기록이 남았어요.', '운동선수로 땀 흘린 청춘이에요'),
@@ -124,7 +116,7 @@ export const EARLY_ARCS = [
     step('school', { start: scene('scene-school', '이야기 공책', '국어 시간에 쓴 짧은 글을 선생님이 칭찬했어요.', [
       go('write', '이야기 더 써 보기', { dream: 1 }, '공책에 첫 이야기를 완성했어요.', 'write'),
       go('club', '독서 모임 들기', { relation: 1 }, '책 이야기를 나눌 친구가 생겼어요.', 'read'),
-      pass('next', '다음 숙제 하기', {}, '칭찬은 마음속에 잘 넣어 두었어요.'),
+      pass('next', '다음 숙제 하기', { independence: 1 }, '칭찬은 마음속에 잘 넣어 두었어요.'),
     ]) }),
     step('teen', {
       write: scene('scene-school', '문예부', '문예부에서 함께 글 쓸 사람을 찾아요.', [
@@ -152,7 +144,7 @@ export const EARLY_ARCS = [
         end('share', '글을 연재하며 나누기', { relation: 1 }, '온라인에 연재하며 독자들과 대화했어요.', '글로 사람들과 이어졌어요'),
       ]),
       reader: scene('scene-cafe', '책방의 위기', '단골 책방이 문을 닫을 위기래요.', [
-        end('save', '책방 살리기 모임 만들기', { relation: 1 }, '이웃들과 힘을 모아 책방을 지켰어요.', '동네 책방을 지켰어요', ['advocate']),
+        end('save', '책방 살리기 모임 만들기', { relation: 1 }, '이웃들과 힘을 모아 책방을 지켰어요.', '동네 책방을 지켰어요'),
         end('last', '마지막 날 함께하기', { relation: 1 }, '마지막 모임에서 다 같이 책을 읽었어요.', '책 모임의 추억이 남았어요'),
       ]),
     }),
@@ -161,7 +153,7 @@ export const EARLY_ARCS = [
   arc('coding', '코딩', [
     step('school', { start: scene('scene-school', '코딩 수업', '컴퓨터 시간에 처음으로 코딩을 해 봤어요.', [
       go('more', '더 배워 보기', { dream: 1 }, '처음 만든 게임이 움직였어요.', 'code'),
-      pass('other', '다른 것에 관심 두기', {}, '코딩보다 친구들과의 시간이 좋았어요.'),
+      pass('other', '다른 것에 관심 두기', { relation: 1 }, '코딩보다 친구들과의 시간이 좋았어요.'),
     ]) }),
     step('teen', { code: scene('scene-school', '앱 대회', '청소년 앱 대회가 열려요.', [
       go('team', '팀 꾸려 나가기', { relation: 1 }, '밤새 버그를 잡았어요.', 'dev'),
@@ -192,7 +184,7 @@ export const EARLY_ARCS = [
   arc('newfriend', '전학 온 친구', [
     step('school', { start: scene('scene-school', '전학 온 친구', '우리 반에 전학 온 친구가 혼자 앉아 있어요.', [
       go('sit', '옆에 앉기', { relation: 1 }, '점심을 같이 먹었어요.', 'close'),
-      pass('busy', '원래 친구들과 놀기', {}, '원래 친구들과 운동장에서 놀았어요.'),
+      pass('busy', '원래 친구들과 놀기', { health: 1 }, '원래 친구들과 운동장에서 놀았어요.'),
     ]) }),
     step('teen', { close: scene('scene-school', '오해', '친구가 내 이야기를 다른 사람에게 했다는 소문이 돌아요.', [
       go('ask', '직접 물어보기', { relation: 1 }, '오해였어요. 더 가까워졌어요.', 'best'),
