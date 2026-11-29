@@ -11,6 +11,6 @@ const events = [
 test('openDoorCount counts gated choices that were open; closedDoors lists the locked ones', () => {
   const life = { history: [{ eventId: 'e1', locked: ['b'] }, { eventId: 'e2', locked: [] }, { eventId: 'e3', locked: [] }] };
   assert.equal(openDoorCount(life, events), 1);
-  assert.deepEqual(closedDoors(life, events), [{ eventId: 'e1', choiceLabel: undefined, reason: '지원이 없어요' }]);
+  assert.deepEqual(closedDoors(life, events), [{ eventId: 'e1', choiceId: 'b', choiceLabel: undefined, reason: '지원이 없어요', domain: 'work', min: 4 }]);
   assert.equal(openDoorCount({ history: [{ eventId: 'e1', locked: [] }] }, events), 2);
 });

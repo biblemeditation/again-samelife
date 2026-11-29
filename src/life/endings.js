@@ -1,8 +1,11 @@
 // How a life ends, and which doors society kept closed along the way.
+import { clampLevel } from './society.js';
+
 export function endingFor(life, endings) {
   return endings.find((e) => !e.when || e.when(life.gauges, life.flags, life)) ?? endings[endings.length - 1];
 }
 
+/** The choices society kept locked: { eventId, choiceId, choiceLabel, reason, domain, min }. */
 export function closedDoors(life, events) {
   const doors = [];
   for (const h of life.history) {
@@ -10,10 +13,40 @@ export function closedDoors(life, events) {
     const event = events.find((e) => e.id === h.eventId);
     for (const id of h.locked) {
       const c = event?.choices?.find((x) => x.id === id);
-      if (c) doors.push({ eventId: h.eventId, choiceLabel: c.label, reason: c.locked ?? '지금은 고를 수 없어요' });
+      if (c) doors.push({ eventId: h.eventId, choiceId: id, choiceLabel: c.label, reason: c.locked ?? '지금은 고를 수 없어요', domain: c.requires?.domain ?? event.domain ?? null, min: c.requires?.min ?? null });
     }
   }
   return doors;
+}
+
+/** What became of life 1's closed doors in life 2: opened, still closed, or never met (the moment did not come). */
+export function doorChanges(first, second, events) {
+  const closed = closedDoors(first, events);
+  const opened = [];
+  const stillClosed = [];
+  const unmet = [];
+  for (const door of closed) {
+    const entry = second.history.find((h) => h.eventId === door.eventId);
+    if (!entry) unmet.push(door);
+    else if ((entry.locked ?? []).includes(door.choiceId)) stillClosed.push(door);
+    else opened.push(door);
+  }
+  const stillClosedDomains = [...new Set(stillClosed.map((d) => d.domain).filter(Boolean))];
+  return { closed, opened, stillClosed, unmet, stillClosedDomains };
+}
+
+/** Life 1's closed doors this one policy, on its own, would have opened. */
+export function doorsOpenedBy(policy, first, events, base) {
+  const level = clampLevel(base[policy.domain] + (policy.effects[policy.domain] ?? 0));
+  return closedDoors(first, events).filter((d) => d.domain === policy.domain && d.min !== null && d.min <= level);
+}
+
+/** Whether an area of society came up at all in this life (an event in it, or a choice that needs it). */
+export function domainMet(life, domain, events) {
+  return life.history.some((h) => {
+    const event = events.find((e) => e.id === h.eventId);
+    return event?.domain === domain || (event?.choices ?? []).some((c) => c.requires?.domain === domain);
+  });
 }
 
 /** Choices that needed a society level and were open: the doors society kept open. */
