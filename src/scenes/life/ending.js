@@ -15,9 +15,11 @@ const GAUGES = ['health', 'relation', 'independence', 'dream'];
 
 /** What was chosen at each event, grouped by stage. */
 export function recapByStage(run, life) {
-  const line = lifeTimeline(run.profile, run.schedule, eventById);
-  return STAGES.map((stage) => ({
+  const line = lifeTimeline(run.profile, life.schedule, eventById);
+  return STAGES.map((stage, k) => ({
     stage,
+    // Drift is applied as the next stage begins; it sums up the time of this one.
+    shifts: (life.shifts ?? []).filter((s) => s.stage === STAGES[k + 1]?.id),
     items: life.history.map((entry, i) => ({ entry, at: line[i] })).filter((x) => x.at?.stage === stage.id).map(({ entry }) => {
       const event = eventById(entry.eventId);
       const outcome = entry.choiceId.startsWith('special:') ? entry.choiceId.slice('special:'.length) : null;
@@ -93,9 +95,12 @@ export function endingScene(ctx) {
     h('div', { class: 'ending-grid' },
       h('section', { class: 'panel stack', 'aria-labelledby': 'recap-title' },
         h('h3', { id: 'recap-title', class: 'h3', text: C.recap }),
-        h('ol', { class: 'recap' }, recapByStage(run, life).map(({ stage, items }) => h('li', { class: 'recap__stage' },
+        h('ol', { class: 'recap' }, recapByStage(run, life).map(({ stage, items, shifts }) => h('li', { class: 'recap__stage' },
           h('p', { class: 'recap__label', text: stage.label }),
-          h('ul', { class: 'recap__items' }, items.map((x) => h('li', {}, h('span', { class: 'muted', text: `${x.title} · ` }), x.label))))))),
+          h('ul', { class: 'recap__items' },
+            items.map((x) => h('li', {}, h('span', { class: 'muted', text: `${x.title} · ` }), x.label)),
+            shifts.map((sh) => h('li', { class: 'recap__shift' }, h('span', { class: 'muted', text: `${COPY.life.driftTitle} · ` }), sh.text,
+              Object.keys(sh.effects).length ? ` (${Object.entries(sh.effects).map(([g, d]) => `${COPY.life.gauges[g]} ${d > 0 ? '+' : '−'}${Math.abs(d)}`).join(', ')})` : ''))))))),
       h('div', { class: 'stack' },
         h('section', { class: 'panel stack', 'aria-labelledby': 'gauges-title' },
           h('h3', { id: 'gauges-title', class: 'h3', text: C.gauges }),

@@ -34,7 +34,12 @@ export const COPY = {
   life: {
     gauges: { health: '건강', relation: '관계', independence: '자립', dream: '꿈' },
     gaugesLabel: '지금의 나',
-    kinds: { life: '삶의 순간', society: '사회의 문턱', encounter: '만남', onset: '몸의 변화', adapt: '나만의 방법', big: '큰 하루' },
+    kinds: { life: '삶의 순간', society: '사회의 문턱', encounter: '만남', onset: '몸의 변화', adapt: '나만의 방법', big: '큰 하루', gauge: '지금의 나' },
+    momentCause: {
+      low: { health: '건강이 많이 낮아요', relation: '관계가 많이 낮아요', independence: '자립이 많이 낮아요', dream: '꿈이 많이 낮아요' },
+      high: { health: '건강이 아주 좋아요', relation: '관계가 아주 좋아요', independence: '자립이 아주 높아요', dream: '꿈이 아주 커요' },
+    },
+    driftTitle: '지난 시간 동안',
     stageIntro: { child: '세상에 태어났어요', school: '학교에 들어갔어요', teen: '청소년이 됐어요', young: '청년이 됐어요', middle: '중년이 됐어요', old: '노년이 됐어요' },
     stageLine: {
       child: '가족의 품에서 세상을 하나씩 배워요.',
