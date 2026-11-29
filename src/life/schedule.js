@@ -11,6 +11,9 @@ export const STAGES = [
   { id: 'old', age: 65, label: '노년' },
 ];
 export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 5, middle: 4, old: 2 };
+/** Before a disability that comes in adulthood, fewer everyday moments: the life after it is where society shows. */
+export const PRE_ONSET_TARGET = { child: 1, school: 2, teen: 2, young: 3 };
+const ADULT_ONSET = ['young', 'middle'];
 const ORDER = STAGES.map((s) => s.id);
 const ENCOUNTER_STAGES = ['school', 'young'];
 
@@ -56,38 +59,49 @@ export function buildSchedule(profile, events, seed) {
     return e.id;
   };
   const schedule = [];
+  const adultOnset = ADULT_ONSET.includes(profile.onsetStage);
   ORDER.forEach((stage, i) => {
     const out = [];
     const afterOnset = i >= onsetIndex; // onsetIndex -1 (from birth) → always after
+    const target = adultOnset && i < onsetIndex ? (PRE_ONSET_TARGET[stage] ?? STAGE_TARGET[stage]) : STAGE_TARGET[stage];
+    const whenOk = (e) => !e.when || (e.when === 'before' ? !afterOnset : afterOnset);
+    const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const lifePool = events.filter((e) => e.kind === 'life' && !(e.arc && e.arc.step > 1) && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const starters = lifePool.filter((e) => e.arc);
+    const life = lifePool.filter((e) => !e.arc);
+    let starterFirst = rng() < 0.6; // most stages open with a story starter; some with a standalone moment
+    // The stage's first '삶의 순간' usually offers a story starter; the next ones prefer standalone moments.
+    const lifeSlot = () => {
+      const picked = starterFirst ? (take(starters) ?? take(life)) : (take(life) ?? take(starters));
+      if (picked) starterFirst = false;
+      return picked;
+    };
+    let before = 0; // an everyday moment before an adult onset counts toward the stage's quota
     if (profile.onsetStage === stage) {
+      if (adultOnset) { const id = lifeSlot(); if (id) { out.push(id); before = 1; } }
       const onsetEvent = events.find((e) => e.kind === 'onset' && hasType(e, profile.typeId) && e.onset === profile.onsetKey);
       if (onsetEvent) { out.push(onsetEvent.id); used.add(onsetEvent.id); }
+      // The way back to everyday life: home, then work (spec Phase 3.2).
+      if (adultOnset) {
+        for (const n of [1, 2]) {
+          const next = events.find((e) => e.followsOnset === n && e.types.includes(profile.typeId));
+          if (next) { out.push(next.id); used.add(next.id); }
+        }
+      }
     }
     for (const kind of ['adapt', 'big']) {
       if ((kind === 'adapt' ? profile.adaptStage : profile.bigStage) !== stage) continue;
       const special = events.find((e) => e.kind === kind && e.types.includes(profile.typeId));
       if (special) { out.push(special.id); used.add(special.id); }
     }
-    // Turning points (onset, adapt, big) come on top of the stage's usual events, so a later onset still meets society.
-    const specials = out.length;
+    // Turning points (onset and what follows it, adapt, big) come on top of the stage's usual events, so a later onset still meets society.
+    const specials = out.length - before;
     if (ENCOUNTER_STAGES.includes(stage)) {
       const id = take(events.filter((e) => e.kind === 'encounter' && e.stage === stage && !e.types.includes(profile.typeId)));
       if (id) out.push(id);
     }
-    const whenOk = (e) => !e.when || (e.when === 'before' ? !afterOnset : afterOnset);
-    const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
-    const lifePool = events.filter((e) => e.kind === 'life' && !(e.arc && e.arc.step > 1) && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
-    const starters = lifePool.filter((e) => e.arc);
-    const life = lifePool.filter((e) => !e.arc);
     let preferSociety = afterOnset;
-    let starterFirst = rng() < 0.6; // most stages open with a story starter; some with a standalone moment
-    while (out.length - specials < STAGE_TARGET[stage]) {
-      // The stage's first '삶의 순간' usually offers a story starter; the next ones prefer standalone moments.
-      const lifeSlot = () => {
-        const picked = starterFirst ? (take(starters) ?? take(life)) : (take(life) ?? take(starters));
-        if (picked) starterFirst = false;
-        return picked;
-      };
+    while (out.length - specials < target) {
       const id = (preferSociety && afterOnset ? take(society) : null) ?? lifeSlot() ?? (afterOnset ? take(society) : null);
       if (!id) break;
       out.push(id);

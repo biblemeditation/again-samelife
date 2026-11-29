@@ -60,8 +60,8 @@ test('no way of playing wins one ending most of the time in today\'s society', (
   // 문이 닫혔던 삶 is where society's barriers leave a life; a style that mostly ends there is a losing one, not a winning one.
   const top = (ids) => { const m = {}; ids.filter((x) => x !== 'closed').forEach((x) => { m[x] = (m[x] ?? 0) + 1; }); return Math.max(0, ...Object.values(m)) / ids.length; };
   for (const s of styles) {
-    // Speaking up at every chance is rewarded with 세상을 바꾼 삶 a little more often (see docs/decisions.md).
-    const limit = s === 'advocate' ? 0.7 : 0.6;
+    // Pursuing one thing only — speaking up, or people — earns its namesake ending (세상을 바꾼 삶, 함께 지은 삶) a little more often (docs/decisions.md).
+    const limit = ['advocate', 'relation'].includes(s) ? 0.7 : 0.6;
     assert.ok(top(ends[s]) <= limit, `${s}: ${top(ends[s]).toFixed(2)}`);
   }
 });

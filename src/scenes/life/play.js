@@ -233,6 +233,7 @@ export function playScene(ctx) {
     setHead(at.age, stage);
     society.update(run.life.society, event.domain ?? null);
     const kind = event.arc ? L.arcEyebrow(ARCS_BY_ID[event.arc.id].title, event.arc.step, event.arc.of)
+      : event.series ? `${event.series} · ${DOMAIN_LABELS[event.domain]}`
       : event.kind === 'gauge' ? `${L.kinds.gauge} · ${L.momentCause[event.level][event.gauge]}`
         : event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
     const card = h('article', { class: `life-event life-event--${event.kind}`, 'data-domain': event.domain ?? null },

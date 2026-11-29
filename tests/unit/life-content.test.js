@@ -8,7 +8,7 @@ import { validateLifeContent } from '../../src/content/life/validate.js';
 import { FACTS } from '../../src/content/facts.js';
 import { findForbiddenTerms } from '../../src/content/validate.js';
 import { DOMAINS } from '../../src/life/society.js';
-import { STAGES, STAGE_TARGET, drawProfile, buildSchedule } from '../../src/life/schedule.js';
+import { STAGES, STAGE_TARGET, drawProfile, buildSchedule, PRE_ONSET_TARGET } from '../../src/life/schedule.js';
 import { resolveEvent } from '../../src/life/state.js';
 
 const uniform = (level) => Object.fromEntries(DOMAINS.map((d) => [d, level]));
@@ -89,10 +89,18 @@ test('every protagonist schedule over 200 seeds meets targets', () => {
         const st = e.stage === 'any' ? (e.kind === 'adapt' ? prof.adaptStage : prof.bigStage) : e.stage;
         count[st] = (count[st] ?? 0) + 1;
       }
-      for (const [st, n] of Object.entries(STAGE_TARGET)) assert.ok((count[st] ?? 0) >= n, `${p.id} seed ${seed} ${st}: ${count[st]}`);
+      // Before an adult onset the stages are shorter (spec Phase 3.1).
+      const order = STAGES.map((x) => x.id);
+      const pre = (st) => ['young', 'middle'].includes(prof.onsetStage) && order.indexOf(st) < order.indexOf(prof.onsetStage);
+      for (const [st, n] of Object.entries(STAGE_TARGET)) {
+        const want = pre(st) ? (PRE_ONSET_TARGET[st] ?? n) : n;
+        assert.ok((count[st] ?? 0) >= want, `${p.id} seed ${seed} ${st}: ${count[st]}`);
+      }
+      // The onset, then (for an adult onset) home and work, then 나만의 방법.
       const iOnset = sched.findIndex((id) => eventById(id).kind === 'onset');
       const iAdapt = sched.findIndex((id) => eventById(id).kind === 'adapt');
-      if (iOnset >= 0) assert.equal(iAdapt, iOnset + 1, `${p.id} seed ${seed}`);
+      const follow = sched.filter((id) => eventById(id).followsOnset).length;
+      if (iOnset >= 0) assert.equal(iAdapt, iOnset + 1 + follow, `${p.id} seed ${seed}`);
     }
   }
 });
