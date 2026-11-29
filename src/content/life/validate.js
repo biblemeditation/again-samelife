@@ -3,7 +3,9 @@ import { FACTS } from '../facts.js';
 import { DOMAINS } from '../../life/society.js';
 import { STAGES } from '../../life/schedule.js';
 
-const KINDS = ['life', 'society', 'encounter', 'onset', 'adapt', 'big'];
+const KINDS = ['life', 'society', 'encounter', 'onset', 'adapt', 'big', 'gauge'];
+const LEVELS = ['low', 'high'];
+const BANDS = ['youth', 'adult', 'old'];
 const TYPES = ['all', 'sight', 'hearing', 'mobility', 'develop', 'kidney'];
 const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const SPECIALS = ['kiosk', 'waiting', 'notice', 'busstop', 'adapt'];
@@ -17,7 +19,7 @@ export function validateEvent(e, facts = FACTS) {
   const errors = [];
   const at = e?.id ?? '(no id)';
   if (!KINDS.includes(e.kind)) errors.push(`${at}: bad kind ${e.kind}`);
-  const floating = e.kind === 'adapt' || e.kind === 'big';
+  const floating = e.kind === 'adapt' || e.kind === 'big' || e.kind === 'gauge';
   if (floating ? e.stage !== 'any' : !STAGE_IDS.includes(e.stage)) errors.push(`${at}: bad stage ${e.stage}`);
   if (!Array.isArray(e.types) || !e.types.length || e.types.some((t) => !TYPES.includes(t))) errors.push(`${at}: bad types`);
   for (const key of ['art', 'title', 'text']) if (typeof e[key] !== 'string' || !e[key]) errors.push(`${at}: missing ${key}`);
@@ -55,6 +57,14 @@ export function validateEvent(e, facts = FACTS) {
     }
   }
   if (e.kind === 'onset' && !e.onset) errors.push(`${at}: onset event needs an onset key`);
+  if (e.kind === 'gauge') {
+    if (!GAUGES.includes(e.gauge) || !LEVELS.includes(e.level) || !BANDS.includes(e.band)) errors.push(`${at}: gauge events need gauge, level and band`);
+    if (e.id !== `gauge-${e.gauge}-${e.level}-${e.band}`) errors.push(`${at}: gauge event id must be gauge-<gauge>-<level>-<band>`);
+    if (e.types?.length !== 1 || e.types[0] !== 'all') errors.push(`${at}: gauge events are for everyone (types ['all'])`);
+    if (e.level === 'low' && (!e.domain || !e.factId || !choices.some((c) => c.requires))) errors.push(`${at}: a low moment needs a domain, a fact and a society-gated choice`);
+    const trades = (fx) => Object.values(fx ?? {}).some((d) => d > 0) && Object.values(fx ?? {}).some((d) => d < 0);
+    if (e.level === 'high' && !choices.some((c) => trades(c.effects) || trades(c.byLevel?.low?.effects) || trades(c.byLevel?.high?.effects))) errors.push(`${at}: a high moment needs a choice that trades (+ and −)`);
+  }
   return errors;
 }
 

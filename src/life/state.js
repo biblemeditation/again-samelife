@@ -5,7 +5,7 @@ const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const clampGauge = (n) => Math.max(0, Math.min(10, Math.round(n)));
 
 export function newLife(profile, schedule, society) {
-  return { profile, society: { ...society }, schedule: [...schedule], index: 0, gauges: { ...profile.start }, history: [], flags: [] };
+  return { profile, society: { ...society }, schedule: [...schedule], index: 0, gauges: { ...profile.start }, history: [], flags: [], momentStages: [], driftStages: [], shifts: [] };
 }
 
 export const isOver = (life) => life.index >= life.schedule.length;

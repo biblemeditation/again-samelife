@@ -1,0 +1,79 @@
+// "지금의 나": extreme gauges add a moment at the end of a stage; at each new stage the gauges move each other.
+// Pure functions over a life. The seed schedule stays as it is; moments are inserted into this life only.
+import { lifeTimeline } from './timeline.js';
+
+export const GAUGE_LOW = 3;
+export const GAUGE_HIGH = 8;
+export const MOMENT_BAND = { school: 'youth', teen: 'youth', young: 'adult', middle: 'adult', old: 'old' };
+const GAUGES = ['health', 'relation', 'independence', 'dream'];
+const MAX_DRIFT_LINES = 2;
+const clampGauge = (n) => Math.max(0, Math.min(10, Math.round(n)));
+
+/** The moment for these gauges at the end of this stage, or null. Farthest from 5.5 first; ties: low, then gauge order. */
+export function pickMoment(gauges, stageId, events, usedIds = []) {
+  const band = MOMENT_BAND[stageId];
+  if (!band) return null;
+  const candidates = GAUGES
+    .map((gauge, order) => {
+      const v = gauges[gauge];
+      const level = v <= GAUGE_LOW ? 'low' : v >= GAUGE_HIGH ? 'high' : null;
+      return level ? { gauge, level, order, distance: Math.abs(v - 5.5) } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.distance - a.distance || (a.level === b.level ? 0 : a.level === 'low' ? -1 : 1) || a.order - b.order);
+  for (const c of candidates) {
+    const id = `gauge-${c.gauge}-${c.level}-${band}`;
+    if (!usedIds.includes(id) && events.some((e) => e.id === id)) return id;
+  }
+  return null;
+}
+
+/** Checks this stage once; if a moment fits, it becomes the next event of this life. */
+export function checkMoment(life, stageId, events) {
+  if (life.momentStages.includes(stageId)) return life;
+  const id = pickMoment(life.gauges, stageId, events, life.schedule);
+  const schedule = id ? [...life.schedule.slice(0, life.index), id, ...life.schedule.slice(life.index)] : life.schedule;
+  return { ...life, schedule, momentStages: [...life.momentStages, stageId] };
+}
+
+/** Applies up to two drift rules for the stage just begun. Conditions read the gauges as the stage begins. */
+export function applyDrift(life, stageId, society, rules) {
+  if (life.driftStages.includes(stageId)) return { life, lines: [] };
+  const start = life.gauges;
+  const gauges = { ...start };
+  const lines = [];
+  for (const rule of rules) {
+    if (lines.length >= MAX_DRIFT_LINES) break;
+    if (!rule.when(start)) continue;
+    const open = rule.alt && society[rule.alt.domain] >= rule.alt.min;
+    const { effects: wanted, text } = open ? rule.alt : rule;
+    const effects = {};
+    for (const [k, d] of Object.entries(wanted)) {
+      const next = clampGauge(gauges[k] + d);
+      if (next !== gauges[k]) effects[k] = next - gauges[k];
+      gauges[k] = next;
+    }
+    lines.push({ id: rule.id, text, effects });
+  }
+  return {
+    life: { ...life, gauges, driftStages: [...life.driftStages, stageId], shifts: [...life.shifts, ...lines.map((l) => ({ ...l, stage: stageId }))] },
+    lines,
+  };
+}
+
+/** One step at a stage boundary, in the order the player meets them: the finished stage's moment, then the new stage's drift. */
+export function settle(life, society, { events, eventById, rules }) {
+  const line = lifeTimeline(life.profile, life.schedule, eventById);
+  const from = line[life.index - 1]?.stage ?? null;
+  const to = line[life.index]?.stage ?? null;
+  if (from && from !== to && !life.momentStages.includes(from)) {
+    const checked = checkMoment(life, from, events);
+    if (checked.schedule.length !== life.schedule.length) return { life: checked, kind: 'moment', lines: [] };
+    life = checked;
+  }
+  if (to && to !== from && to !== 'child' && !life.driftStages.includes(to)) {
+    const { life: next, lines } = applyDrift(life, to, society, rules);
+    return { life: next, kind: 'drift', lines };
+  }
+  return { life, kind: null, lines: [] };
+}

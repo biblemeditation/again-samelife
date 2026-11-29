@@ -1,0 +1,15 @@
+// How the gauges move each other over a stage. Checked in order when a new stage begins; at most two apply.
+// Where society is open (돌봄 4+), two of them turn out differently: support changes what a hard time does.
+export const DRIFT_RULES = [
+  { id: 'relation-high', when: (g) => g.relation >= 8, effects: { health: 1 }, text: '기댈 사람이 곁에 있었어요.' },
+  {
+    id: 'health-low', when: (g) => g.health <= 3, effects: { dream: -1 }, text: '몸이 힘들어 하고 싶은 일을 잠시 미뤘어요.',
+    alt: { domain: 'care', min: 4, effects: {}, text: '활동지원 덕분에 하고 싶은 일을 이어 갔어요.' },
+  },
+  { id: 'independence-high', when: (g) => g.independence >= 8, effects: { dream: 1 }, text: '스스로 정하니 하고 싶은 일이 또렷해졌어요.' },
+  { id: 'dream-strain', when: (g) => g.dream >= 8 && g.health <= 5, effects: { health: -1 }, text: '꿈을 좇느라 조금 무리했어요.' },
+  {
+    id: 'relation-low', when: (g) => g.relation <= 3, effects: { health: -1 }, text: '혼자 견디는 시간이 길었어요.',
+    alt: { domain: 'care', min: 4, effects: { relation: 1 }, text: '동네 복지관에서 사람들을 만났어요.' },
+  },
+];
