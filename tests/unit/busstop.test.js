@@ -59,3 +59,9 @@ test('no change after result', () => {
   const done = busStopStep(createBusStop(), 'postpone', opts(0.5));
   assert.equal(busStopStep(done, 'wait', opts(0.1)), done);
 });
+
+test('clockLabel counts minutes from noon', async () => {
+  const { clockLabel } = await import('../../src/logic/busstop.js');
+  assert.equal(clockLabel(380), '오후 6:20');
+  assert.equal(clockLabel(425), '오후 7:05');
+});

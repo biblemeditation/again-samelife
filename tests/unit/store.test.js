@@ -104,3 +104,15 @@ test('settings and progress getters return copies', () => {
   assert.equal(s.settings.textSize, 'm');
   assert.deepEqual(s.progress.endingsSeen, []);
 });
+
+test('advanceSeed moves to a new seed and keeps the gallery and pledge', () => {
+  const store = createStore({ storage: memoryStorage(), seed: 3 });
+  store.addEnding('dream');
+  store.setPledge('ask');
+  store.advanceSeed(99);
+  assert.equal(store.progress.seed, 99);
+  assert.deepEqual(store.progress.endingsSeen, ['dream']);
+  assert.equal(store.progress.pledge, 'ask');
+  store.advanceSeed();
+  assert.notEqual(store.progress.seed, 99);
+});

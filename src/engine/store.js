@@ -134,6 +134,13 @@ export function createStore({ storage = safeStorage(), seed } = {}) {
       progress.pledge = id;
       persist();
     },
+    /** A new life next time: change the seed, keep the gallery and the pledge. */
+    advanceSeed(newSeed = randomSeed()) {
+      let next = newSeed >>> 0;
+      if (next === progress.seed) next = (next + 1) >>> 0;
+      progress = { ...progress, seed: next };
+      persist();
+    },
     resetProgress(newSeed = randomSeed()) {
       progress = { ...freshProgress(newSeed), endingsSeen: progress.endingsSeen };
       persist();

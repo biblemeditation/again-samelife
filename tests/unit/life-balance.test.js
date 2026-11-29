@@ -1,14 +1,14 @@
-// Balance guard: the same person should usually end differently once society changes.
-// Plays 300 seeded lives with random open choices, before and after a typical 5-point policy set.
+// Balance guard: the same person, making the same choices where they can, should usually end differently
+// once society changes. Plays seeded lives over the real content; the bus stop uses its real rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LIFE, eventById } from '../../src/content/life/index.js';
 import { drawProfile, buildSchedule } from '../../src/life/schedule.js';
 import { newLife, isOver, currentEvent, resolveEvent, applyChoice, applySpecialResult } from '../../src/life/state.js';
 import { DEFAULT_SOCIETY, applyPolicies } from '../../src/life/society.js';
-import { endingFor } from '../../src/life/endings.js';
+import { endingFor, openDoorCount } from '../../src/life/endings.js';
 import { createRng } from '../../src/engine/rng.js';
-import { LOWFLOOR_BY_LEVEL } from '../../src/logic/busstop.js';
+import { createBusStop, busStopStep, LOWFLOOR_BY_LEVEL } from '../../src/logic/busstop.js';
 
 const PICKS = {
   sight: ['info-sign', 'info-voice', 'work-assistant'],
@@ -17,42 +17,73 @@ const PICKS = {
   develop: ['info-sign', 'edu-placement', 'work-quota'],
 };
 
-function live(profile, schedule, society, rng) {
+/** A player who keeps waiting at the bus stop. */
+function busStop(society, rng) {
+  let stop = createBusStop();
+  while (!stop.result) stop = busStopStep(stop, 'wait', { rng, lowFloorRate: LOWFLOOR_BY_LEVEL[society.mobility], elevatorWorks: society.mobility >= 3 });
+  return stop.result === 'on-time' ? 'success' : 'fail';
+}
+
+/** Lives a life; `replay` (life 1's history) makes life 2 repeat the same choice whenever it is open. */
+function live(profile, schedule, society, rng, replay = null) {
   let life = newLife(profile, schedule, society);
   while (!isOver(life)) {
     const ev = currentEvent(life, eventById);
     if (ev.kind === 'adapt') { life = applySpecialResult(life, 'success', eventById); continue; }
     if (ev.kind === 'big') {
-      const ok = ev.special === 'busstop' ? rng() < LOWFLOOR_BY_LEVEL[society.mobility] : society.info >= 4;
-      life = applySpecialResult(life, ok ? 'success' : 'fail', eventById);
+      const outcome = ev.special === 'busstop' ? busStop(society, rng) : (society.info >= 4 ? 'success' : 'fail');
+      life = applySpecialResult(life, outcome, eventById);
       continue;
     }
     const open = resolveEvent(ev, society).choices.filter((c) => c.open);
-    life = applyChoice(life, open[Math.floor(rng() * open.length)].choice.id, eventById);
+    const before = replay?.history[life.index]?.choiceId;
+    const pick = open.find((c) => c.choice.id === before) ?? open[Math.floor(rng() * open.length)];
+    life = applyChoice(life, pick.choice.id, eventById);
   }
   return life;
 }
 
-test('endings spread in the first life and shift toward open doors in the second', () => {
-  const N = 300;
-  const tally = { 1: {}, 2: {} };
-  let differ = 0;
-  for (let seed = 1; seed <= N; seed++) {
+function simulate(n) {
+  const rows = [];
+  for (let seed = 1; seed <= n; seed++) {
     const profile = drawProfile(seed, LIFE.protagonists);
     const schedule = buildSchedule(profile, LIFE.events, seed);
-    const second = applyPolicies(DEFAULT_SOCIETY, PICKS[profile.typeId], LIFE.policies);
-    const ids = [[1, DEFAULT_SOCIETY], [2, second]].map(([no, society]) => {
-      const id = endingFor(live(profile, schedule, society, createRng(seed * 7 + no)), LIFE.endings).id;
-      tally[no][id] = (tally[no][id] ?? 0) + 1;
-      return id;
-    });
-    if (ids[0] !== ids[1]) differ += 1;
+    const first = live(profile, schedule, DEFAULT_SOCIETY, createRng(seed * 7 + 1));
+    const second = live(profile, schedule, applyPolicies(DEFAULT_SOCIETY, PICKS[profile.typeId], LIFE.policies), createRng(seed * 7 + 2), first);
+    rows.push({ type: profile.typeId, lives: [first, second], endings: [endingFor(first, LIFE.endings).id, endingFor(second, LIFE.endings).id] });
   }
-  const share = (no, ...ids) => ids.reduce((n, id) => n + (tally[no][id] ?? 0), 0) / N;
-  assert.ok(share(1, 'dream') < 0.3, `life 1 dream ${share(1, 'dream')}`);
-  assert.ok(share(1, 'closed') > share(2, 'closed') + 0.1, `closed ${share(1, 'closed')} → ${share(2, 'closed')}`);
-  assert.ok(share(2, 'dream', 'self') > share(1, 'dream', 'self') + 0.25, `dream+self ${share(1, 'dream', 'self')} → ${share(2, 'dream', 'self')}`);
-  assert.ok(differ / N > 0.6, `ending changes in ${differ / N}`);
-  const seen = new Set([...Object.keys(tally[1]), ...Object.keys(tally[2])]);
-  assert.deepEqual(LIFE.endings.map((e) => e.id).filter((id) => !seen.has(id)), [], 'every ending is reachable');
+  return rows;
+}
+
+const ROWS = simulate(400);
+const share = (rows, life, ...ids) => rows.filter((r) => ids.includes(r.endings[life])).length / rows.length;
+
+test('in the first life no protagonist mostly gets the happiest ending', () => {
+  for (const type of Object.keys(PICKS)) {
+    const rows = ROWS.filter((r) => r.type === type);
+    assert.ok(share(rows, 0, 'dream') < 0.25, `${type}: life 1 dream ${share(rows, 0, 'dream').toFixed(2)} of ${rows.length}`);
+  }
+});
+
+test('changing society, not luck, moves the ending: same choices where open, different ending most of the time', () => {
+  const differ = ROWS.filter((r) => r.endings[0] !== r.endings[1]).length / ROWS.length;
+  assert.ok(differ > 0.5, `ending changes in ${differ.toFixed(2)}`);
+  assert.ok(share(ROWS, 1, 'dream', 'self') > share(ROWS, 0, 'dream', 'self') + 0.2, `dream+self ${share(ROWS, 0, 'dream', 'self').toFixed(2)} → ${share(ROWS, 1, 'dream', 'self').toFixed(2)}`);
+  assert.ok(share(ROWS, 0, 'closed') > share(ROWS, 1, 'closed') + 0.1, `closed ${share(ROWS, 0, 'closed').toFixed(2)} → ${share(ROWS, 1, 'closed').toFixed(2)}`);
+  for (const type of Object.keys(PICKS)) {
+    const rows = ROWS.filter((r) => r.type === type);
+    const d = rows.filter((r) => r.endings[0] !== r.endings[1]).length / rows.length;
+    assert.ok(d > 0.35, `${type}: ending changes in ${d.toFixed(2)}`);
+  }
+});
+
+test('an ending that credits open doors only comes when doors were open', () => {
+  for (const r of ROWS) r.endings.forEach((id, i) => {
+    if (id === 'dream') assert.ok(openDoorCount(r.lives[i], LIFE.events) >= 1, `${r.type} life ${i + 1}: dream with no open door`);
+  });
+});
+
+test('every ending is reachable', () => {
+  const seen = new Set(ROWS.flatMap((r) => r.endings));
+  assert.deepEqual(LIFE.endings.map((e) => e.id).filter((id) => !seen.has(id)), []);
 });

@@ -16,7 +16,11 @@ import { runSpecial } from './specials.js';
 const L = COPY.life;
 const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const SPECIAL_KINDS = ['adapt', 'big'];
+const CHILD_STAGES = ['child', 'school', 'teen'];
 const signed = (d) => `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
+/** "관계 +1, 지금 6. 꿈 −1, 지금 3" — every gauge change in numbers and words (spec §4.3). */
+const deltaSentence = (before, after) => GAUGES.filter((k) => after[k] !== before[k])
+  .map((k) => `${L.gauges[k]} ${signed(after[k] - before[k])}, 지금 ${after[k]}`).join('. ');
 
 function gaugeView() {
   const rows = {};
@@ -160,7 +164,8 @@ export function playScene(ctx) {
         h('h2', { class: 'h2', text: event.title }),
         event.speaker === 'self'
           ? narration([event.text], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(portraitKey(run.profile, stage.id, at.age)) })
-          : h('p', { class: 'lead', text: event.text })));
+          : h('p', { class: 'lead', text: event.text }),
+        event.kind === 'adapt' && CHILD_STAGES.includes(stage.id) ? h('p', { class: 'life-event__note small', text: L.adaptLater(person.name) }) : null));
     const slot = h('div', { class: 'life-slot stack' });
     main.replaceChildren(card, slot);
     if (special) startSpecial(event, slot);
@@ -194,7 +199,8 @@ export function playScene(ctx) {
     run.life = applyChoice(run.life, choiceId, eventById);
     gauges.update(run.life.gauges, before.gauges, { motion: motion() });
     const label = event.choices.find((c) => c.id === choiceId)?.label ?? '';
-    ctx.announce(`${L.fastForwarded} ${label}`);
+    const change = deltaSentence(before.gauges, run.life.gauges);
+    ctx.announce(`${L.fastForwarded} ${label}.${change ? ` ${change}` : ''}`);
     render();
   }
 
@@ -241,7 +247,7 @@ export function playScene(ctx) {
       fact && entry.choiceId !== 'special:skip' ? factCard(fact) : null,
       h('div', { class: 'actions' }, button(L.continue, render))));
     gauges.update(after.gauges, before.gauges, { motion: motion() });
-    if (deltas.length) ctx.announce(deltas.map(({ k, d }) => `${L.gauges[k]} ${signed(d)}, 지금 ${after.gauges[k]}`).join('. '));
+    if (deltas.length) ctx.announce(deltaSentence(before.gauges, after.gauges));
     focusIn(result);
   }
 

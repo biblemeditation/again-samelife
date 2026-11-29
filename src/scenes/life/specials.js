@@ -13,7 +13,7 @@ export const INFO_OPEN_AT = 4;
 /** Adapt events are shorter than the chapter versions: two orders, two relay steps. */
 function trimmedChapter(chapter) {
   const skill = chapter.scenes.skill;
-  if (chapter.id === 'develop') return withSkill(chapter, { ...skill, orders: skill.orders.slice(0, 2) });
+  if (chapter.id === 'develop') return withSkill(chapter, { ...skill, orders: skill.orders.slice(0, 2), intro: skill.intro.replace('주문 세 개', '주문 두 개') });
   if (chapter.id === 'hearing') return withSkill(chapter, { ...skill, steps: [skill.steps[0], skill.steps[skill.steps.length - 1]] });
   return chapter;
 }

@@ -3,10 +3,9 @@ import { h } from '../../engine/dom.js';
 import { createRng } from '../../engine/rng.js';
 import { isReducedMotion } from '../../engine/a11y.js';
 import { FACTS } from '../../content/facts.js';
-import { LOWFLOOR_BY_LEVEL, createBusStop, busStopStep } from '../../logic/busstop.js';
+import { LOWFLOOR_BY_LEVEL, createBusStop, busStopStep, clockLabel as clock } from '../../logic/busstop.js';
 import { button } from '../../ui/widgets.js';
 
-const clock = (m) => `오후 ${Math.floor(m / 60) - 12}:${String(m % 60).padStart(2, '0')}`;
 const RESULT_TEXT = {
   'on-time': '제시간에 도착했어요!',
   late: '도착은 했지만 약속에 늦었어요.',

@@ -5,6 +5,9 @@ const BUS_RIDE = 14;
 const SUBWAY_RIDE = 22;
 const BROKEN_ELEVATOR = 5;
 
+/** Minutes are counted from noon: 380 → "오후 6:20". */
+export const clockLabel = (minute) => `오후 ${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}`;
+
 export function createBusStop({ startMinute = 380, deadline = 420 } = {}) {
   return { minute: startMinute, deadline, buses: [], result: null, elevatorBroken: false };
 }

@@ -131,7 +131,14 @@ async function playToEnd(page, { fastForward = false, onEvent } = {}) {
       if (onEvent) await onEvent(p);
       const ff = page.getByRole('button', { name: '빠르게 넘기기' });
       if (p === 'event' && (await page.locator('.life-event--society, .life-event--encounter').count())) assert.equal(await ff.count(), 0, 'no fast-forward on society or encounter events');
-      if (fastForward && p === 'event' && (await page.locator('.life-event--life').count())) { await press(page, ff); continue; }
+      if (fastForward && p === 'event' && (await page.locator('.life-event--life').count())) {
+        const meters = () => page.$$eval('.gauge__bar', (els) => els.map((e) => e.getAttribute('aria-valuenow')).join(','));
+        const before = await meters();
+        await press(page, ff);
+        await page.waitForFunction(() => document.getElementById('live-polite').textContent.includes('빠르게 넘겼어요'));
+        if ((await meters()) !== before) assert.match(await page.textContent('#live-polite'), /(건강|관계|자립|꿈) [+−]\d, 지금 \d+/, 'fast-forward says the gauge change');
+        continue;
+      }
     }
     await step(page);
   }
@@ -260,6 +267,48 @@ test('endings gallery counts', async () => {
     assert.equal(await page.locator('.gallery__item.is-seen').count(), n);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v2')).progress.endingsSeen);
     assert.ok(saved.includes(id));
+  } finally {
+    await game.close();
+  }
+});
+
+test('a child meets their own way as the adult they will become', async () => {
+  const game = await openGame(server, '?who=develop&seed=2&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    let note = null;
+    for (let i = 0; i < 40 && !note; i++) {
+      if ((await phase(page)) === 'special' && (await page.locator('.life-event--adapt').count())) {
+        note = await page.textContent('.life-event__note');
+        break;
+      }
+      await step(page);
+    }
+    assert.match(note ?? '', /어른이 된 정다온 씨/);
+    assert.match(await page.textContent('.life-head__stage'), /어린 시절|학교|청소년/);
+  } finally {
+    await game.close();
+  }
+});
+
+test('the next visit draws a new life: the stored seed moves on once a person is drawn', async () => {
+  const game = await openGame(server, '?seed=3&timers=off');
+  const { page } = game;
+  try {
+    await page.getByRole('button', { name: '시작하기' }).click();
+    await page.getByRole('button', { name: '누구의 삶일지 뽑으러 가기' }).click();
+    await page.getByRole('button', { name: '뽑기', exact: true }).click();
+    await page.waitForSelector('.birth');
+    const first = await page.textContent('#birth-name');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v2')).progress.seed);
+    assert.notEqual(stored, 3);
+    await page.goto(`${server.url}/same-day.html?scene=draw`);
+    await page.getByRole('button', { name: '뽑기', exact: true }).click();
+    await page.waitForSelector('.birth');
+    const again = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v2')).progress.seed);
+    assert.notEqual(again, stored, 'each draw moves the seed on');
+    assert.ok(first.length > 0);
   } finally {
     await game.close();
   }

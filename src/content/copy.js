@@ -58,6 +58,7 @@ export const COPY = {
     timeline: '인생 단계',
     stageState: { done: '지남', now: '지금', next: '앞으로' },
     lifeName: { 1: '첫 번째 삶', 2: '두 번째 삶' },
+    adaptLater: (name) => `자라면서 익히게 될 나만의 방법이에요. 어른이 된 ${name} 씨의 모습으로 먼저 만나 볼게요.`,
     fastForward: '빠르게 넘기기',
     fastForwardHint: '지난 삶과 같은 선택으로 넘어가요.',
     fastForwarded: '빠르게 넘겼어요.',

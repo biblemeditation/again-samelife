@@ -118,6 +118,7 @@ test('adapt develop is shortened to two orders, big develop barrier', async () =
   let game = await openGame(server, '?who=develop&event=adapt-develop&seed=2&timers=off');
   try {
     const { page } = game;
+    assert.doesNotMatch(await page.textContent('.scene--single'), /세 개/);
     await page.getByRole('button', { name: '아이스 라떼 + 샷 추가' }).click();
     await page.getByRole('button', { name: '따뜻한 아메리카노', exact: true }).click();
     await page.waitForSelector('text=정확하고 빠르게');

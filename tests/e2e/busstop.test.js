@@ -11,7 +11,7 @@ test('busstop event plays by keyboard and shows the real odds', async () => {
   const { page } = game;
   try {
     await page.waitForSelector('.busstop');
-    assert.match(await page.textContent('.busstop__clock'), /6:20/);
+    assert.match(await page.textContent('.busstop__clock'), /^오후 6:20 /);
     await page.getByRole('button', { name: '버스 기다리기' }).focus();
     await page.keyboard.press('Enter');
     assert.match(await page.textContent('.busstop__buses'), /저상버스|계단 버스/);
@@ -36,7 +36,7 @@ test('subway with a broken elevator costs time, postponing gives up', async () =
   try {
     await page.getByRole('button', { name: '지하철역으로 가기' }).click();
     assert.match(await page.textContent('.busstop__log'), /엘리베이터/);
-    assert.match(await page.textContent('.busstop__clock'), /6:25/);
+    assert.match(await page.textContent('.busstop__clock'), /^오후 6:25 /);
     await page.getByRole('button', { name: '약속 미루기' }).click();
     await page.waitForSelector('.busstop__result');
     assert.match(await page.textContent('.busstop__result'), /미뤘어요/);

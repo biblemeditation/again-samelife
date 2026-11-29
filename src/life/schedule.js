@@ -66,6 +66,8 @@ export function buildSchedule(profile, events, seed) {
       const special = events.find((e) => e.kind === kind && e.types.includes(profile.typeId));
       if (special) { out.push(special.id); used.add(special.id); }
     }
+    // Turning points (onset, adapt, big) come on top of the stage's usual events, so a later onset still meets society.
+    const specials = out.length;
     if (ENCOUNTER_STAGES.includes(stage)) {
       const id = take(events.filter((e) => e.kind === 'encounter' && e.stage === stage && !e.types.includes(profile.typeId)));
       if (id) out.push(id);
@@ -74,7 +76,7 @@ export function buildSchedule(profile, events, seed) {
     const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
     const life = events.filter((e) => e.kind === 'life' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
     let preferSociety = afterOnset;
-    while (out.length < STAGE_TARGET[stage]) {
+    while (out.length - specials < STAGE_TARGET[stage]) {
       const id = (preferSociety && afterOnset ? take(society) : null) ?? take(life) ?? (afterOnset ? take(society) : null);
       if (!id) break;
       out.push(id);

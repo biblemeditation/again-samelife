@@ -74,6 +74,7 @@ export function drawScene(ctx) {
     if (drawBtn.getAttribute('aria-disabled') === 'true') return;
     drawBtn.setAttribute('aria-disabled', 'true');
     const run = startRun(ctx.store.progress.seed, { who, onset });
+    ctx.store.advanceSeed(); // the next visit meets someone else (?seed= in the address still fixes the draw)
     const person = protagonistById(run.profile.typeId);
     const show = () => {
       if (!result.isConnected) return;

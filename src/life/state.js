@@ -35,7 +35,8 @@ export function applyChoice(life, choiceId, eventById) {
   const variant = item.choice.byLevel?.[resolved.band] ?? item.choice;
   const effects = variant.effects ?? {};
   const locked = resolved.choices.filter((c) => !c.open).map((c) => c.choice.id);
-  return advance(life, { eventId: event.id, choiceId, band: resolved.band, effects, locked, result: variant.result ?? '' }, effects, item.choice.flags);
+  const opened = resolved.choices.filter((c) => c.open && c.choice.requires).map((c) => c.choice.id);
+  return advance(life, { eventId: event.id, kind: event.kind, choiceId, band: resolved.band, effects, locked, opened, result: variant.result ?? '' }, effects, item.choice.flags);
 }
 
 export function applySpecialResult(life, outcome, eventById) {
@@ -43,5 +44,5 @@ export function applySpecialResult(life, outcome, eventById) {
   const o = event.outcomes?.[outcome] ?? {};
   const effects = outcome === 'skip' ? {} : (o.effects ?? {});
   const b = event.domain ? band(life.society[event.domain], event.highAt) : 'low';
-  return advance(life, { eventId: event.id, choiceId: `special:${outcome}`, band: b, effects, locked: [], result: o.result ?? '' }, effects);
+  return advance(life, { eventId: event.id, kind: event.kind, choiceId: `special:${outcome}`, band: b, effects, locked: [], opened: [], result: o.result ?? '' }, effects);
 }
