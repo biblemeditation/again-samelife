@@ -1,10 +1,10 @@
-// Chapter 2 — hearing: a relay call, a voice-only waiting room, and the clinic you fixed.
+// Hearing: the 107 relay call (adapt), a voice-only waiting room (barrier), and the clinic with a board and pager (replay).
 import { h } from '../../engine/dom.js';
 import { timerMs } from '../../engine/a11y.js';
 import { createRng } from '../../engine/rng.js';
 import { buildCalls, judgeStand, isMissed } from '../../logic/waiting-room.js';
 import { button, narration, celebrate } from '../../ui/widgets.js';
-import { renderReplayFallback, isIndependent, voice } from './shared.js';
+import { voice } from './shared.js';
 
 const TICK = 250;
 const WAVES = '((( ～～～ )))';
@@ -150,7 +150,6 @@ function replay(ctx, api) {
   const copy = api.chapter.scenes.replay;
   const { chapter } = api;
   ctx.root.append(h('h2', { class: 'h2', text: copy.heading }), h('p', { class: 'lead', text: copy.intro }));
-  if (!isIndependent(api)) { renderReplayFallback(ctx, api); return undefined; }
 
   const features = api.result.features;
   const hasBoard = api.selected.includes('board') || !api.selected.includes('pager');

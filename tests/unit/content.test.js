@@ -171,7 +171,7 @@ test('every percentage in chapter copy is backed by a fact the chapter cites', (
 });
 
 test('lottery note names every legal type the game does not play', () => {
-  const note = COPY.lottery.otherTypesNote;
+  const note = COPY.draw.otherTypesNote;
   for (const t of REGISTRY.types.filter((x) => !x.chapter)) {
     const stem = t.label.replace(/장애$/, '');
     assert.ok(note.includes(stem), `missing ${t.label}`);

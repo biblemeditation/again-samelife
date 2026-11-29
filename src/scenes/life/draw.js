@@ -101,7 +101,8 @@ export function drawScene(ctx) {
     h('div', { class: 'panel stack' },
       h('h3', { class: 'h3', text: `법으로 정한 장애 유형 15가지 (${REGISTRY.year}년 등록 비율)` }),
       list,
-      h('p', { class: 'small muted', text: `출처: ${REGISTRY.source}` })),
+      h('p', { class: 'small muted', text: `출처: ${REGISTRY.source}` }),
+      h('p', { class: 'small', text: C.otherTypesNote })),
     FACTS['kr-acquired'] ? factCard(FACTS['kr-acquired']) : null,
     h('div', { class: 'actions' }, drawBtn, slot),
     result));

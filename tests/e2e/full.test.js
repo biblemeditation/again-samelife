@@ -1,91 +1,78 @@
-import { test as runTest, before, after } from 'node:test';
-// Day-flow test: replaced in life-game Task 9.
-const test = (...args) => runTest.skip(...args);
+// Whole-game checks: keyboard only through both lives, phone width with large text, storage blocked.
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openGame, runAxe, tabTo } from './helpers.js';
+import { startServer, openGame, runAxe } from './helpers.js';
 
 let server;
 before(async () => { server = await startServer(); });
 after(() => server.close());
 
-const GOOD = {
-  sight: ['음성 안내와 이어폰 단자', '누를 수 있는 물리 키패드', '화면 확대와 고대비 모드'],
-  hearing: ['대기번호 전광판', '진동 호출기와 문자 알림', '수어통역과 필담 태블릿'],
-  mobility: ['식당 입구 경사로와 자동문', '저상버스 확대', '엘리베이터 실시간 알림과 빠른 수리'],
-};
-const EASIEST = ['오늘은 지하철이 시청역에 서지 않아요.', '아침 9시부터 저녁 6시까지예요.', '시청역에 가는 사람은 을지로역에서 내리세요.', '을지로역에서 시청역까지는 걸어서 10분이에요.'];
+// The chapter-1 barrier kiosk is inaccessible on purpose (CONFIG.intentionalBarrierLabels: its buttons are
+// announced only as "버튼", a real-world barrier). Everything else on every screen must pass.
+const BARRIER = ['.kiosk--barrier'];
 
-async function enter(page, name) { await tabTo(page, name); await page.keyboard.press('Enter'); }
+const phase = (page) => page.getAttribute('.life-main', 'data-phase');
 
-async function playChapter(page, id, violations) {
-  await page.waitForSelector(`.chapter--${id}.step--intro`);
-  await enter(page, '아니다');
-  violations.push(...await runAxe(page));
-  await enter(page, '하루 시작하기');
-  await page.waitForSelector('.step--skill');
-  violations.push(...await runAxe(page));
-  await enter(page, '이 장면 건너뛰기');
-  await page.waitForSelector('.step--barrier');
-  // The chapter-1 barrier kiosk is excluded on purpose: with intentionalBarrierLabels on, its buttons are
-  // announced only as "버튼" — the real-world barrier the chapter teaches (spec §5.2, §8). Certification mode
-  // (labels on) is scanned separately in sight.test.js.
-  violations.push(...await runAxe(page, { exclude: ['.kiosk--barrier'] }));
-  await enter(page, '이 장면 건너뛰기');
-  await page.waitForSelector('.step--design');
-  if (id === 'develop') {
-    for (const text of EASIEST) {
-      await enter(page, text);
-      await page.keyboard.press('Enter'); // focus moved to the next button
-    }
-    await tabTo(page, '그림 안내판');
-    await page.keyboard.press('Space');
-  } else {
-    for (const name of GOOD[id]) { await tabTo(page, name); await page.keyboard.press('Space'); }
+/** Presses Tab (never clicks or focuses by script) until the focused element matches, then Enter. */
+async function tabPress(page, matches, max = 60) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab');
+    const ok = await page.evaluate(matches);
+    if (ok) { await page.keyboard.press('Enter'); return; }
   }
-  violations.push(...await runAxe(page));
-  await enter(page, '이대로 바꾸기');
-  await page.waitForSelector('.step--replay');
-  violations.push(...await runAxe(page));
-  await enter(page, '이 장면 건너뛰기');
-  await page.waitForSelector('.step--helped');
-  violations.push(...await runAxe(page));
-  await enter(page, '알아두기로 넘어가기');
-  await page.waitForSelector('.step--reveal');
-  violations.push(...await runAxe(page));
+  const at = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120));
+  throw new Error(`tabPress: no match after ${max} tabs (focus on ${at})`);
+}
+const byName = (name) => new Function(`const el = document.activeElement; return !!el && el.tagName === 'BUTTON' && el.textContent.trim().startsWith(${JSON.stringify(name)});`);
+const OPEN_CHOICE = () => { const el = document.activeElement; return !!el && el.matches('.life-choice:not([aria-disabled="true"])'); };
+const POLICY = (title) => new Function(`const el = document.activeElement; return !!el && el.matches('.policy') && el.querySelector('.policy__title').textContent === ${JSON.stringify(title)};`);
+
+async function liveByKeyboard(page, scanned) {
+  for (let i = 0; i < 200; i++) {
+    if (await page.locator('.scene--ending, .scene--final').count()) return;
+    const p = await phase(page);
+    if (!scanned.has(p)) { scanned.add(p); assert.deepEqual(await runAxe(page, { exclude: BARRIER }), [], `play: ${p}`); }
+    if (p === 'transition' || p === 'outcome') await tabPress(page, byName('계속'));
+    else if (p === 'special') await tabPress(page, byName('이 장면 건너뛰기'));
+    else await tabPress(page, OPEN_CHOICE);
+  }
+  throw new Error('life did not end');
 }
 
-test('full playthrough by keyboard only, axe-clean, no console errors', async () => {
-  const game = await openGame(server, '?seed=11&timers=off');
+test('full run by keyboard only, axe-clean, no console errors', async () => {
+  const game = await openGame(server, '?seed=3&timers=off');
   const { page } = game;
-  const violations = [];
   try {
-    violations.push(...await runAxe(page));
-    await enter(page, '시작하기');
+    assert.deepEqual(await runAxe(page), [], 'title');
+    await tabPress(page, byName('시작하기'));
     await page.waitForSelector('.scene--prologue');
-    violations.push(...await runAxe(page));
-    await enter(page, '첫 번째 하루 만나기');
-    const order = ['sight'];
-    await playChapter(page, 'sight', violations);
-    for (let i = 0; i < 3; i++) {
-      await enter(page, '다음 하루로');
-      await page.waitForSelector('.scene--lottery');
-      violations.push(...await runAxe(page));
-      await enter(page, '뽑기');
-      await page.waitForSelector('.lottery__result:not([hidden])');
-      await enter(page, '이 하루 시작하기');
-      await page.waitForSelector('.step--intro');
-      const id = await page.evaluate(() => [...document.querySelector('.chapter').classList].find((c) => c.startsWith('chapter--')).slice(9));
-      assert.ok(!order.includes(id), `drew ${id} twice`);
-      order.push(id);
-      await playChapter(page, id, violations);
-    }
-    await enter(page, '마지막 이야기로');
-    await page.waitForSelector('.scene--epilogue');
-    assert.equal(await page.locator('.epilogue__people li').count(), 4);
-    assert.match(await page.textContent('.epilogue__closing'), /바뀐 건 세상이었습니다/);
-    violations.push(...await runAxe(page));
-    assert.deepEqual(order.slice().sort(), ['develop', 'hearing', 'mobility', 'sight']);
-    assert.deepEqual(violations, []);
+    assert.deepEqual(await runAxe(page), [], 'prologue');
+    await tabPress(page, byName('누구의 삶일지'));
+    await page.waitForSelector('.scene--draw');
+    await tabPress(page, byName('뽑기'));
+    await page.waitForSelector('.birth');
+    assert.deepEqual(await runAxe(page), [], 'draw');
+    await tabPress(page, byName('X 아니에요'));
+    await tabPress(page, byName('삶 시작하기'));
+    await page.waitForSelector('.life-main');
+
+    await liveByKeyboard(page, new Set());
+    await page.waitForSelector('.scene--ending');
+    assert.deepEqual(await runAxe(page), [], 'ending');
+    await tabPress(page, byName('사회 바꾸기'));
+    await page.waitForSelector('.scene--society');
+    for (const title of ['저상버스 100%', '수어통역·쉬운 정보']) await tabPress(page, POLICY(title));
+    assert.match(await page.textContent('.budget'), /남은 예산 1/);
+    assert.deepEqual(await runAxe(page), [], 'society');
+    await tabPress(page, byName('같은 삶 다시 살기'));
+    await page.waitForSelector('.life-main');
+
+    await liveByKeyboard(page, new Set());
+    await page.waitForSelector('.scene--final');
+    assert.deepEqual(await runAxe(page), [], 'final');
+    await tabPress(page, () => document.activeElement?.matches('input[name="pledge"]'));
+    await page.keyboard.press('Space');
+    await page.waitForSelector('.share__image');
     assert.deepEqual(game.errors, []);
   } finally {
     await game.close();
@@ -93,77 +80,63 @@ test('full playthrough by keyboard only, axe-clean, no console errors', async ()
 });
 
 test('no horizontal overflow at 360px with large text', async () => {
-  const saved = JSON.stringify({ settings: { textSize: 'l' }, progress: { seed: 4, completed: [], results: {}, pledge: null } });
-  const init = `localStorage.setItem('same-day/v1', ${JSON.stringify(saved)});`;
-  const viewport = { width: 360, height: 740 };
-  const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  const checks = [];
-  const check = async (page, where) => checks.push([where, await overflow(page)]);
-
-  let game = await openGame(server, '', { viewport, initScript: init });
-  await check(game.page, 'title');
-  await game.close();
-
-  game = await openGame(server, '?start=sight&timers=off', { viewport, initScript: init });
-  let p = game.page;
-  await p.getByRole('button', { name: '아니다' }).click();
-  await check(p, 'persona');
-  await p.getByRole('button', { name: '하루 시작하기' }).click();
-  await check(p, 'phone');
-  await p.getByRole('button', { name: '이 장면 건너뛰기' }).click();
-  await p.getByRole('button', { name: '키오스크 앞에 서기' }).click();
-  await check(p, 'kiosk barrier');
-  await p.getByRole('button', { name: '이 장면 건너뛰기' }).click();
-  await check(p, 'design grid');
-  for (const n of GOOD.sight) await p.getByRole('button', { name: new RegExp(n) }).click();
-  await p.getByRole('button', { name: '이대로 바꾸기' }).click();
-  await check(p, 'kiosk replay');
-  await game.close();
-
-  game = await openGame(server, '?start=hearing&timers=off', { viewport, initScript: init });
-  p = game.page;
-  await p.getByRole('button', { name: '아니다' }).click();
-  await p.getByRole('button', { name: '하루 시작하기' }).click();
-  await check(p, 'relay call');
-  await p.getByRole('button', { name: '이 장면 건너뛰기' }).click();
-  await p.getByRole('button', { name: '대기실 의자에 앉기' }).click();
-  await check(p, 'waiting room');
-  await game.close();
-
-  game = await openGame(server, '?start=mobility&timers=off', { viewport, initScript: init });
-  p = game.page;
-  await p.getByRole('button', { name: '아니다' }).click();
-  await p.getByRole('button', { name: '하루 시작하기' }).click();
-  await p.getByRole('button', { name: '이 장면 건너뛰기' }).click();
-  await check(p, 'map');
-  await game.close();
-
-  game = await openGame(server, '?start=develop&timers=off', { viewport, initScript: init });
-  p = game.page;
-  await p.getByRole('button', { name: '아니다' }).click();
-  await p.getByRole('button', { name: '하루 시작하기' }).click();
-  await check(p, 'orders');
-  await p.getByRole('button', { name: '이 장면 건너뛰기' }).click();
-  await check(p, 'notice');
-  await game.close();
-
-  const ending = JSON.stringify({ settings: { textSize: 'l' }, progress: { seed: 4, completed: ['sight'], results: { sight: { variantId: 'blind', onsetKey: 'disease', selectedCards: ['voice'], outcome: 'independent' } }, pledge: 'ask' } });
-  game = await openGame(server, '?scene=lottery', { viewport, initScript: `localStorage.setItem('same-day/v1', ${JSON.stringify(ending)});` });
-  await check(game.page, 'lottery');
-  await game.close();
-  game = await openGame(server, '?scene=epilogue', { viewport, initScript: `localStorage.setItem('same-day/v1', ${JSON.stringify(ending)});` });
-  await check(game.page, 'epilogue');
-  await game.close();
-
-  assert.deepEqual(checks.filter(([, px]) => px > 0), []);
+  const game = await openGame(server, '?who=mobility&onset=accident&seed=3&timers=off', {
+    viewport: { width: 360, height: 740 },
+    initScript: () => localStorage.setItem('same-day/v2', JSON.stringify({ settings: { textSize: 'l' } })),
+  });
+  const { page } = game;
+  const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `overflow at ${where}`);
+  try {
+    await fits('draw');
+    await page.getByRole('button', { name: '뽑기', exact: true }).click();
+    await page.waitForSelector('.birth');
+    await fits('birth card');
+    await page.getByRole('button', { name: '삶 시작하기' }).click();
+    let sawLocked = false;
+    let sawOutcome = false;
+    for (let i = 0; i < 200 && !(await page.locator('.scene--ending').count()); i++) {
+      const p = await phase(page);
+      if (p === 'event' && !sawLocked && (await page.locator('.life-choice[aria-disabled="true"]').count())) { sawLocked = true; await fits('locked choice'); }
+      if (p === 'outcome' && !sawOutcome) { sawOutcome = true; await fits('outcome'); }
+      if (p === 'transition' || p === 'outcome') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
+      else if (p === 'special') { await fits('special'); await page.getByRole('button', { name: '이 장면 건너뛰기' }).click(); }
+      else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
+    }
+    assert.ok(sawLocked && sawOutcome);
+    await fits('ending');
+    await page.getByRole('button', { name: '사회 바꾸기' }).click();
+    await fits('society');
+    await page.getByRole('button', { name: '저상버스 100%' }).click();
+    await page.getByRole('button', { name: '같은 삶 다시 살기' }).click();
+    for (let i = 0; i < 200 && !(await page.locator('.scene--final').count()); i++) {
+      const p = await phase(page);
+      if (p === 'transition' || p === 'outcome') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
+      else if (p === 'special') await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
+      else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
+    }
+    await page.getByRole('radio').first().check();
+    await page.waitForSelector('.share__image');
+    await fits('final');
+  } finally {
+    await game.close();
+  }
 });
 
 test('works with storage blocked', async () => {
-  const game = await openGame(server, '', { initScript: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } });
+  const game = await openGame(server, '?who=hearing&seed=2&timers=off', {
+    initScript: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); },
+  });
   const { page } = game;
   try {
-    await page.getByRole('button', { name: '시작하기' }).click();
-    await page.waitForSelector('.scene--prologue');
+    await page.getByRole('button', { name: '뽑기', exact: true }).click();
+    await page.getByRole('button', { name: '삶 시작하기' }).click();
+    for (let i = 0; i < 200 && !(await page.locator('.scene--ending').count()); i++) {
+      const p = await phase(page);
+      if (p === 'transition' || p === 'outcome') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
+      else if (p === 'special') await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
+      else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
+    }
+    assert.match(await page.textContent('.gallery'), /모은 엔딩 1\/7/);
     assert.deepEqual(game.errors, []);
   } finally {
     await game.close();
