@@ -14,11 +14,12 @@ import { art } from './ui/art.js';
 import { prologueScene } from './scenes/prologue.js';
 import { lotteryScene } from './scenes/lottery.js';
 import { epilogueScene } from './scenes/epilogue.js';
+import { singleEventScene } from './scenes/life/single.js';
 
 function boot() {
   document.documentElement.lang = 'ko';
   const store = createStore({ storage: safeStorage() });
-  const { start, scene } = applyUrlParams(globalThis.location?.search, store);
+  const { start, scene, event, who, onset } = applyUrlParams(globalThis.location?.search, store);
   applySettings(store.settings);
   store.subscribe(applySettings);
 
@@ -33,6 +34,7 @@ function boot() {
       chapter: chapterScene,
       lottery: lotteryScene,
       epilogue: epilogueScene,
+      event: singleEventScene,
     },
     services,
     gameName: COPY.title,
@@ -41,7 +43,8 @@ function boot() {
   const settingsButton = document.getElementById('open-settings');
   settingsButton.addEventListener('click', () => openSettings(services, settingsButton));
 
-  if (start) router.go('chapter', { chapterId: start, step: 'intro' });
+  if (event) router.go('event', { eventId: event, who, onset });
+  else if (start) router.go('chapter', { chapterId: start, step: 'intro' });
   else if (scene) router.go(scene);
   else router.go('title');
 }
