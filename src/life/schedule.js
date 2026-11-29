@@ -74,7 +74,7 @@ export function buildSchedule(profile, events, seed) {
     }
     const whenOk = (e) => !e.when || (e.when === 'before' ? !afterOnset : afterOnset);
     const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
-    const life = events.filter((e) => e.kind === 'life' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const life = events.filter((e) => e.kind === 'life' && !(e.arc && e.arc.step > 1) && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
     let preferSociety = afterOnset;
     while (out.length - specials < STAGE_TARGET[stage]) {
       const id = (preferSociety && afterOnset ? take(society) : null) ?? take(life) ?? (afterOnset ? take(society) : null);
