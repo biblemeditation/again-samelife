@@ -9,7 +9,8 @@ import { CHAPTERS } from '../../src/content/chapters/index.js';
 
 const REQUIRED_FACTS = ['who-1in6', 'kr-registered', 'kr-types', 'kr-new-hearing', 'kr-acquired', 'braille-literacy',
   'blind-share', 'lowfloor-bus', 'mobility-impaired', 'kiosk-law', 'ksl-law', 'relay-107', 'simulation-research',
-  'easy-read', 'registered-vs-who'];
+  'easy-read', 'registered-vs-who', 'kr-employment', 'kr-quota', 'kr-special-ed', 'kr-placement', 'kr-living',
+  'kr-income', 'kr-transit-discrimination', 'who-early-death'];
 
 test('facts include every required id', () => {
   assert.deepEqual(Object.keys(FACTS).sort(), [...REQUIRED_FACTS].sort());
@@ -170,7 +171,7 @@ test('every percentage in chapter copy is backed by a fact the chapter cites', (
 });
 
 test('lottery note names every legal type the game does not play', () => {
-  const note = COPY.lottery.otherTypesNote;
+  const note = COPY.draw.otherTypesNote;
   for (const t of REGISTRY.types.filter((x) => !x.chapter)) {
     const stem = t.label.replace(/장애$/, '');
     assert.ok(note.includes(stem), `missing ${t.label}`);
@@ -184,4 +185,12 @@ test('hearing copy fits both variants', async () => {
   const step3 = hearing.scenes.skill.steps[2].choices[0];
   assert.doesNotMatch(`${step3.sign} ${step3.relay}`, /농인이라/);
   assert.doesNotMatch(hearing.scenes.barrier.late, /두 번/);
+});
+
+test('the game never names the reference site or "80억"', async () => {
+  const hits = [];
+  for (const f of await allSrc()) {
+    for (const lit of stringLiterals(await readFile(f, 'utf8'))) if (/80억|1in8b|8 billion/i.test(lit)) hits.push(`${f}: ${lit.slice(0, 40)}`);
+  }
+  assert.deepEqual(hits, []);
 });

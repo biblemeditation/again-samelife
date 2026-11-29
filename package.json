@@ -2,7 +2,7 @@
   "name": "same-day-game",
   "version": "1.0.0",
   "private": true,
-  "description": "다시, 같은 하루 — 장애 이해·인식개선 웹게임",
+  "description": "다시, 같은 삶 — 장애 이해·인식개선 인생 시뮬레이션 웹게임",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.js",

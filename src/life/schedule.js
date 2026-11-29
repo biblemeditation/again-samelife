@@ -1,0 +1,88 @@
+// Who you are and which events your life holds. Depends only on the seed — never on society.
+import { createRng, weightedPick } from '../engine/rng.js';
+import { REGISTRY, chapterWeights } from '../content/registry.js';
+
+export const STAGES = [
+  { id: 'child', age: 0, label: '어린 시절' },
+  { id: 'school', age: 8, label: '학교' },
+  { id: 'teen', age: 14, label: '청소년' },
+  { id: 'young', age: 20, label: '청년' },
+  { id: 'middle', age: 35, label: '중년' },
+  { id: 'old', age: 65, label: '노년' },
+];
+export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 4, middle: 3, old: 2 };
+const ORDER = STAGES.map((s) => s.id);
+const ENCOUNTER_STAGES = ['school', 'young'];
+
+export function drawProfile(seed, protagonists, { who, onset } = {}) {
+  const rng = createRng(seed >>> 0);
+  let protagonist = protagonists.find((p) => p.id === who);
+  if (!protagonist) {
+    const weights = chapterWeights(REGISTRY, protagonists.map((p) => p.id));
+    const pick = weightedPick(protagonists.map((p) => ({ id: p.id, weight: weights[p.id] || 1 })), rng);
+    protagonist = protagonists.find((p) => p.id === pick.id);
+  }
+  const variant = weightedPick(protagonist.variants, rng);
+  const onsetEntry = protagonist.onsets.find((o) => o.key === onset) ?? weightedPick(protagonist.onsets, rng);
+  const onsetStage = onsetEntry.stage ?? null;
+  const start = {};
+  for (const k of ['health', 'relation', 'independence', 'dream']) start[k] = 4 + Math.floor(rng() * 3);
+  return {
+    seed: seed >>> 0,
+    typeId: protagonist.id,
+    variantId: variant.id,
+    onsetKey: onsetEntry.key,
+    onsetStage,
+    onsetAge: onsetEntry.age,
+    adaptStage: onsetStage ?? 'child',
+    bigStage: onsetStage === 'middle' || onsetStage === 'old' ? onsetStage : 'young',
+    start,
+  };
+}
+
+const hasType = (event, typeId) => event.types.includes('all') || event.types.includes(typeId);
+
+export function buildSchedule(profile, events, seed) {
+  const rng = createRng(((seed >>> 0) ^ 0x5eed) >>> 0);
+  const onsetIndex = profile.onsetStage ? ORDER.indexOf(profile.onsetStage) : -1;
+  const used = new Set();
+  const take = (pool) => {
+    const options = pool.filter((e) => !used.has(e.id));
+    if (!options.length) return null;
+    const e = options[Math.floor(rng() * options.length)];
+    used.add(e.id);
+    return e.id;
+  };
+  const schedule = [];
+  ORDER.forEach((stage, i) => {
+    const out = [];
+    const afterOnset = i >= onsetIndex; // onsetIndex -1 (from birth) → always after
+    if (profile.onsetStage === stage) {
+      const onsetEvent = events.find((e) => e.kind === 'onset' && hasType(e, profile.typeId) && e.onset === profile.onsetKey);
+      if (onsetEvent) { out.push(onsetEvent.id); used.add(onsetEvent.id); }
+    }
+    for (const kind of ['adapt', 'big']) {
+      if ((kind === 'adapt' ? profile.adaptStage : profile.bigStage) !== stage) continue;
+      const special = events.find((e) => e.kind === kind && e.types.includes(profile.typeId));
+      if (special) { out.push(special.id); used.add(special.id); }
+    }
+    // Turning points (onset, adapt, big) come on top of the stage's usual events, so a later onset still meets society.
+    const specials = out.length;
+    if (ENCOUNTER_STAGES.includes(stage)) {
+      const id = take(events.filter((e) => e.kind === 'encounter' && e.stage === stage && !e.types.includes(profile.typeId)));
+      if (id) out.push(id);
+    }
+    const whenOk = (e) => !e.when || (e.when === 'before' ? !afterOnset : afterOnset);
+    const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const life = events.filter((e) => e.kind === 'life' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    let preferSociety = afterOnset;
+    while (out.length - specials < STAGE_TARGET[stage]) {
+      const id = (preferSociety && afterOnset ? take(society) : null) ?? take(life) ?? (afterOnset ? take(society) : null);
+      if (!id) break;
+      out.push(id);
+      preferSociety = !preferSociety;
+    }
+    schedule.push(...out);
+  });
+  return schedule;
+}

@@ -1,11 +1,11 @@
-// Chapter 1 — sight: screen-reader tutorial, an inaccessible kiosk, and the kiosk you fixed.
+// Sight: the screen-reader way (adapt), the kiosk nobody tested (barrier), and the accessible kiosk (replay).
 import { h } from '../../engine/dom.js';
 import { timerMs } from '../../engine/a11y.js';
 import { FACTS } from '../../content/facts.js';
 import { initialKiosk, kioskReducer, isGoalMet, kioskButtons, kioskTitle } from '../../logic/kiosk.js';
 import { createVirtualCursor } from '../../ui/virtual-cursor.js';
-import { button, narration, factCard } from '../../ui/widgets.js';
-import { renderReplayFallback } from './shared.js';
+import { button, narration, factCard, celebrate } from '../../ui/widgets.js';
+import { voice } from './shared.js';
 
 const TICK = 250;
 
@@ -157,7 +157,7 @@ function barrier(ctx, api) {
     const text = { met: copy.endMet, gaveUp: copy.endGaveUp, timeout: copy.endTimeout }[kind];
     stage.replaceChildren(h('div', { class: 'barrier__end stack-lg' },
       h('p', { class: 'lead', text }),
-      narration([copy.reflection], { label: '지우 씨의 말' }),
+      voice(api, [copy.reflection]),
       factCard(FACTS['simulation-research']),
       h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())),
     ));
@@ -200,19 +200,14 @@ function barrier(ctx, api) {
   return () => { if (interval) clearInterval(interval); };
 }
 
-// ── Replay: the kiosk you fixed ──────────────────────────────
+// ── Replay: the accessible kiosk (api.result lists its features) ─
 function replay(ctx, api) {
   const copy = api.chapter.scenes.replay;
   const { chapter } = api;
-  const result = api.result ?? { outcome: 'blocked', features: [], missing: [] };
+  const result = api.result;
   const sr = ctx.store.settings.screenReaderMode;
   const variant = api.persona.variantId;
   ctx.root.append(h('h2', { class: 'h2', text: copy.heading }), h('p', { class: 'lead', text: copy.intro }));
-
-  if (result.outcome !== 'independent') {
-    renderReplayFallback(ctx, api);
-    return undefined;
-  }
 
   const has = (f) => result.features.includes(f);
   let state = initialKiosk({ accessible: true });
@@ -255,7 +250,7 @@ function replay(ctx, api) {
   function win() {
     holder.replaceChildren(renderKiosk(state, { labelled: true, mode: 'large', onPress: () => {} }));
     ctx.sfx?.play('success');
-    success.replaceChildren(narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+    success.replaceChildren(celebrate(), narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
     success.hidden = false;
     success.querySelector('button').focus();
     if (vc) vc.say(chapter.outcomes.independent);

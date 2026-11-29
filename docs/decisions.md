@@ -71,3 +71,77 @@
 - M11 no links to disability organisations in 더 알아보기 (URLs need verification); share-card canvas may use fallback fonts on direct epilogue load
 - M12 dead code — registerChapterModule, placeholder module, virtual-cursor onMove, `var wrap` hoisting in sight.js
 - M2 remainder — timers keep running while the settings dialog is open; setting changes don't reach a running barrier
+
+
+---
+
+# 인생 게임 전환 (2026-11-29)
+
+하루 게임(4장)을 「다시, 같은 삶」 인생 시뮬레이션으로 바꾸며 내린 결정이에요. 설계: `docs/superpowers/specs/2026-11-29-life-game-design.md`, 계획: `docs/superpowers/plans/2026-11-29-life-game.md`.
+
+## 결정 (Rulings)
+- Ruling: work on new branch life-game cut from design-refresh so the design refresh ships with the life game — cost if wrong: none
+- Task 1: Ruling: index.html redirect and the deliverable rename (다시-같은-삶.html) move to Task 9 with the build — changing the redirect now would point Pages at a file that does not exist yet — cost if wrong: none
+- Task 1: Ruling: router takes gameName (main passes COPY.title) so the engine stays content-free — cost if wrong: none
+- Task 1: Ruling: resetProgress keeps endingsSeen (the gallery) — the spec's gallery should survive "처음부터 다시" — cost if wrong: none
+- Task 1: Ruling: chapter replay headings "다시, 같은 하루" in chapter data are fixed in Task 5 (adapter) — cost if wrong: none
+- Task 2: Ruling: currentEvent/applyChoice/applySpecialResult take an explicit eventById lookup (plan listed (life) only) — keeps the engine pure and lets tests use fixture content — cost if wrong: none (later tasks pass eventById)
+- Task 2: Ruling: adapt/big events carry stage 'any' (they float to profile.adaptStage/bigStage) — cost if wrong: none
+- Task 2: Ruling: flags are concatenated (not deduped) so endings can count repeats like advocate ≥ 2 — cost if wrong: none
+- Task 2: Ruling: STAGES are objects {id, age, label} — cost if wrong: none
+- Task 3: Ruling: society-event coverage is required from each type's earliest onset stage onward (mobility: young/middle/old) — the plan's "school/teen for all" contradicts the spec rule that society events only follow onset — cost if wrong: none
+- Task 3: Ruling: encounters use type 'kidney' for the invisible-disability friend (never excluded) — cost if wrong: none
+- Task 3: Ruling: old content test's exact FACTS id list extended with the 8 new facts — cost if wrong: none
+- Task 4: Ruling: added a single-event harness scene ('event', via ?event=&who=&onset=) to host mini-game E2E before the play screen exists; Task 5 extends it to all specials — cost if wrong: one more facilitator route
+- Task 4: Ruling: E2E for the bus stop was written alongside the scene; RED verified afterwards by building without the scene (2/2 fail) then GREEN (2/2) — cost if wrong: none
+- Task 4: Ruling: test arithmetic corrected (4 step buses then low-floor → 430, late) — cost if wrong: none
+- Task 5: Ruling: a barrier in a big event always reports 'fail', even when the player gets through (sight met / hearing lucky / develop right answer); the three big fail texts were rewritten to describe the cost (time, worry, lateness) so they fit every barrier ending — keeps the brief's mapping and true copy — cost if wrong: a player who beats the barrier still gets -1 independence/-1 dream.
+- Task 5: Ruling: added ?society=open to the single-event harness (all domains 5) so the replay path is testable; single harness defaults who to event.types[0] — test-only surface — cost if wrong: one more URL param to retire.
+- Task 5: Ruling: chapter scene files left untouched except replay heading → '달라진 세상에서' (content + runner label); their default exports already give skill/barrier/replay — cost if wrong: none.
+- Task 6: Ruling: ?who=<type> without ?event opens the draw scene with that person (facilitator/test shortcut) — cost if wrong: one more entry path to keep.
+- Task 6: Ruling: router now registers title/prologue/draw/play/ending/event; chapter/lottery/epilogue routes dropped now (files stay until Task 9); ending is a minimal stub here, society/final register in Task 7 — cost if wrong: life 2 path unreachable until Task 7.
+- Task 6: Ruling: choice buttons use .life-choice (settings dialog already owns .choice) — cost if wrong: none.
+- Task 6: Ruling: outcome chips and the announcement show the real gauge change after clamping 0–10, not the raw effect — honest numbers — cost if wrong: an effect at the cap shows "게이지는 그대로예요".
+- Task 6: Ruling: the O/X answer is optional before 삶 시작하기 (run.ox stays null) — no forced quiz — cost if wrong: Task 7 must handle a null answer.
+- Task 7: Ruling: society scene starts from life 1's society and allows zero picks (life 2 then runs in the same society) — no forced spend — cost if wrong: a player can skip the point of the scene.
+- Task 7: Ruling: ending lists both 닫혔던 문 and 열렸던 문 (spec §4.6) via new openDoors(); final shows open/closed counts per life — cost if wrong: none.
+- Task 7: Ruling: final names the beneficiaries ("함께 좋아지는 사람들: …") instead of a head count (they are kinds of people, not counts); the share card keeps its numeric helpedCount contract — cost if wrong: card and page phrase it differently.
+- Task 7: Ruling: 빠르게 넘기기 applies the life-1 choice without an outcome panel; gauges update and the change is announced — cost if wrong: player misses that life event's result text.
+- Task 7: Ruling: epilogue.js now uses ui/pledge.js (file is unrouted; deleted in Task 9) — cost if wrong: none.
+- (최종 검토에서 다시 고침 — 아래 C1) Balance: Ruling: ending thresholds retuned (dream ≥9 & independence ≥9; changer before self/together; self/together ≥9; closed when sum ≤27 or ≥5 locked; steady min ≥6) after simulating 400 lives — with random play life 1 spreads (closed 25, together 24, dream 19, self 15, changer 12%) and life 2 shifts (dream 51, self 18, closed 9%), ending changes in 72% — pinned by tests/unit/life-balance.test.js — cost if wrong: a min-max player still reaches 꿈을 이룬 삶 in life 1 about half the time.
+- Task 8: Ruling: added <type>-plain (adult before a later onset, no tools) beside -child/-old, and portraitKey(profile, stage, age) picks child → plain → adult → old for the play header and self speech bubbles; birth card uses -child — avoids showing a cane or wheelchair years before the onset — cost if wrong: one more portrait per person to maintain.
+- Task 8: Ruling: scenes are places without people so they fit every protagonist and both societies — cost if wrong: scenes feel emptier.
+
+## 지운 것
+- 하루 게임의 장 진행기(runner), 뽑기·엔딩 장면, 경로 퍼즐(route), 해결 카드 채점(solutions), 엔딩 모델, 안내문 채점(notice), 장 뽑기 로직(lottery)과 그 테스트
+- 지체장애 장의 격자 경로 퍼즐(사용자가 재미없다고 함) → 「정류장」 미니게임으로 바꿈
+- 장 화면의 설계 단계(해결 카드 고르기) → 정책 카드로 확장
+
+## 최종 검토 (인생 게임)
+새 눈의 리뷰어가 브랜치 전체를 검토했고, 판정은 "고치면 머지 가능"이었어요.
+
+### 판단
+- Final: re-graded to Important by effect — M1 (skipping a barrier paid better than playing; skip hid the fact), M2 (screen-reader users never told a card changed nothing), M3 ("하루는 이렇게 흘러가요" on the title everyone sees), M4 (share card states a false head count), M6 (bus event claims step buses in a society that replaced them; school-trip lock reason about physical access for non-mobility teens), M8 (2.5× speech keeps playing over the outcome with default settings), M9 (reduced motion: stale "+1" stays next to gauges for every later event).
+- Final: Ruling: reviewer's declined-to-judge items accepted (pre-existing ??= transpiled by esbuild; timers during settings dialog already logged; fact URLs not re-verified online; dark-mode badge contrast reuses the existing idcard pair; ?event harness can mix types by URL only; v1 key left in storage harmlessly; 25-minute play time not measured; optional O/X ruling stands) — each is outside this change or harmless to a player — cost if wrong: one of them surfaces in community testing.
+
+### 고친 것
+- C1 (society barely changed most lives; balance test could not see it) — schedule puts onset/adapt/big on top of each stage's quota; history records opened doors and event kind; dream needs open doors ≥ closed (and ≥1), self needs ≥1 open door, closed = ≥3 locked or ≥4 barriers or sum ≤26, checked after together; balance test rewritten (real bus-stop rules, life 2 replays life-1 choices where open, per-type asserts, dream-needs-open-door) — 4 tests RED→GREEN, unit 132/132. Sim: life 1 together 32 · closed 27 · changer 18 · self 12 · dream 10; life 2 dream 59 · self 17 · closed 8; mobility life-1 dream 41→18%; ending changes 64%.
+- I1 bus clock "오후 -6:20" — clockLabel unit test + busstop E2E /^오후 6:20 / RED→GREEN.
+- I2 child adapt shows adult scene — play adds "어른이 된 ○○ 씨…" note on adapt in child stages; develop trimmed intro says 주문 두 개 — "a child meets their own way…" + specials develop assert RED→GREEN.
+- I3 same person every visit — store.advanceSeed after each draw (keeps gallery+pledge) — store unit + "the next visit draws a new life" E2E RED→GREEN.
+- I4 fast-forward silent on numbers — announces "관계 +1, 지금 6" — life-2 order E2E assert RED→GREEN.
+- M1 — skipOutcome: skip keeps what society decides (adapt success; big by info/mobility ≥4), fact shown — engine unit + "skipping a big event…" E2E RED→GREEN.
+- M2 — society announces "정보 2 → 4" or "정보 단계는 그대로예요" — full-run E2E asserts RED→GREEN.
+- M3 — title flow label "삶은 이렇게 흘러가요" — visual E2E assert RED→GREEN.
+- M4 — share card/alt "함께 좋아지는 사람들 N가지" — share-card unit RED→GREEN.
+- M6 — event.textHigh + eventText() for open areas (soc-young-bus); teen-trip lock reason rewritten — engine/content units RED→GREEN.
+- M8 — stopSpecial cancels speech — "leaving a special event stops its speech" E2E RED→GREEN.
+- M9 — render() clears gauge pops — "gauge change is shown as text" assert RED→GREEN. Suite after fix pass: unit 138/138, E2E 30/30.
+
+### 미룬 작은 항목
+- M5 ages jump after a 중년 onset (adapt/big ages spread across the stage)
+- M7 bus-stop log/clock hard to follow by ear (repeated identical log text, clock not live)
+- M10 dead day-game content still validated (chapter intro/budget/cards/design/map copy) and dead CSS (scene-banner, epilogue__, lottery__, helped__, design__)
+- M11 old links to 다시-같은-하루.html now 404 (artifact URL unchanged; Pages not enabled yet)
+- M12 test gaps — no play-screen E2E plays a special to completion; no reload-mid-life E2E; life-2 gallery count not shown on final
+- M6 rest — soc-young-hospital cites the 107 relay fact for a mask problem; "대충 대답하기" wording; for community review

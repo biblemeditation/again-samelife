@@ -44,7 +44,7 @@ test('router passes params and services, sets title', () => {
   r.go('a', { x: 1 });
   assert.deepEqual(seen.params, { x: 1 });
   assert.equal(seen.store, 'S');
-  assert.equal(document.title, '설정 · 다시, 같은 하루');
+  assert.equal(document.title, '설정 · 다시, 같은 삶');
   r.go('a');
   assert.deepEqual(r.current().params, {});
 });
@@ -52,7 +52,7 @@ test('router passes params and services, sets title', () => {
 test('title defaults to game name', () => {
   const r = createRouter({ root: fakeRoot(), scenes: { a() {} }, services: {} });
   r.go('a');
-  assert.equal(document.title, '다시, 같은 하루');
+  assert.equal(document.title, '다시, 같은 삶');
 });
 
 test('go during render is deferred', async () => {

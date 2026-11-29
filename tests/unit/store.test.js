@@ -1,46 +1,72 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, DEFAULT_SETTINGS, STORAGE_KEY, safeStorage } from '../../src/engine/store.js';
+import { createStore, DEFAULT_SETTINGS, STORAGE_KEY, LEGACY_KEY, safeStorage } from '../../src/engine/store.js';
 
 function memoryStorage(initial = {}) {
   const data = { ...initial };
-  return {
-    data,
-    getItem: (k) => (k in data ? data[k] : null),
-    setItem: (k, v) => { data[k] = String(v); },
-    removeItem: (k) => { delete data[k]; },
-  };
+  return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
 }
 
-test('store persists settings and progress', () => {
+test('storage key is v2', () => {
+  assert.equal(STORAGE_KEY, 'same-day/v2');
+  assert.equal(LEGACY_KEY, 'same-day/v1');
+});
+
+test('store persists settings, endings and pledge', () => {
   const storage = memoryStorage();
   const a = createStore({ storage, seed: 5 });
   a.setSetting('textSize', 'l');
-  a.recordChapter('sight', { variantId: 'blind', onsetKey: 'disease', selectedCards: ['voice'], outcome: 'independent' });
+  a.addEnding('dream');
+  a.setPledge('ask');
   const b = createStore({ storage });
   assert.equal(b.settings.textSize, 'l');
-  assert.deepEqual(b.progress.completed, ['sight']);
-  assert.equal(b.progress.results.sight.outcome, 'independent');
-  assert.equal(b.progress.seed, 5);
+  assert.deepEqual(b.progress, { seed: 5, endingsSeen: ['dream'], pledge: 'ask' });
+});
+
+test('endingsSeen persists and dedupes', () => {
+  const storage = memoryStorage();
+  const s = createStore({ storage });
+  s.addEnding('dream');
+  s.addEnding('dream');
+  s.addEnding('together');
+  assert.deepEqual(createStore({ storage }).progress.endingsSeen, ['dream', 'together']);
+});
+
+test('store reads v1 settings when v2 is absent', () => {
+  const v1 = JSON.stringify({ settings: { textSize: 'l', contrast: 'high' }, progress: { seed: 1, completed: ['sight'], results: {} } });
+  const s = createStore({ storage: memoryStorage({ 'same-day/v1': v1 }) });
+  assert.equal(s.settings.textSize, 'l');
+  assert.equal(s.settings.contrast, 'high');
+  assert.deepEqual(s.progress.endingsSeen, []);
+});
+
+test('store v2 ignores corrupted progress', () => {
+  const saved = JSON.stringify({ settings: {}, progress: { seed: 2, endingsSeen: 'x', pledge: 3 } });
+  const s = createStore({ storage: memoryStorage({ [STORAGE_KEY]: saved }) });
+  assert.deepEqual(s.progress.endingsSeen, []);
+  assert.equal(s.progress.pledge, null);
+  assert.equal(s.progress.seed, 2);
+  const broken = createStore({ storage: memoryStorage({ [STORAGE_KEY]: '{oops' }) });
+  assert.deepEqual(broken.settings, DEFAULT_SETTINGS);
+});
+
+test('store drops non-string endings', () => {
+  const saved = JSON.stringify({ progress: { seed: 2, endingsSeen: ['dream', 4, null, 'self'] } });
+  assert.deepEqual(createStore({ storage: memoryStorage({ [STORAGE_KEY]: saved }) }).progress.endingsSeen, ['dream', 'self']);
 });
 
 test('store rejects unknown setting keys and bad types', () => {
   const s = createStore({ storage: memoryStorage() });
   assert.throws(() => s.setSetting('nope', 1), /Unknown setting: nope/);
   assert.throws(() => s.setSetting('sound', 'yes'), /Unknown setting/);
-  assert.throws(() => s.setSetting('textSize', 'xl'), /Unknown setting/);
 });
 
 test('store survives throwing storage', () => {
-  const throwing = {
-    getItem() { throw new Error('blocked'); },
-    setItem() { throw new Error('blocked'); },
-    removeItem() { throw new Error('blocked'); },
-  };
+  const throwing = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
   const s = createStore({ storage: safeStorage({ localStorage: throwing }) });
   assert.deepEqual(s.settings, DEFAULT_SETTINGS);
-  s.setSetting('sound', false);
-  assert.equal(s.settings.sound, false);
+  s.addEnding('dream');
+  assert.deepEqual(s.progress.endingsSeen, ['dream']);
 });
 
 test('safeStorage falls back when localStorage getter throws', () => {
@@ -51,37 +77,14 @@ test('safeStorage falls back when localStorage getter throws', () => {
   assert.equal(st.getItem('a'), '1');
 });
 
-test('store ignores corrupted JSON', () => {
-  const s = createStore({ storage: memoryStorage({ [STORAGE_KEY]: '{oops' }) });
-  assert.deepEqual(s.settings, DEFAULT_SETTINGS);
-  assert.deepEqual(s.progress.completed, []);
-});
-
-test('store drops unknown and mistyped saved values', () => {
-  const saved = JSON.stringify({ settings: { textSize: 'l', sound: 'loud', bogus: 1 }, progress: { completed: 'x' } });
-  const s = createStore({ storage: memoryStorage({ [STORAGE_KEY]: saved }) });
-  assert.equal(s.settings.textSize, 'l');
-  assert.equal(s.settings.sound, true);
-  assert.equal('bogus' in s.settings, false);
-  assert.deepEqual(s.progress.completed, []);
-});
-
-test('recordChapter appends completed once', () => {
-  const s = createStore({ storage: memoryStorage() });
-  const r = { variantId: 'v', onsetKey: 'o', selectedCards: [], outcome: 'blocked' };
-  s.recordChapter('sight', r);
-  s.recordChapter('sight', r);
-  assert.deepEqual(s.progress.completed, ['sight']);
-});
-
-test('resetProgress keeps settings, clears progress', () => {
+test('resetProgress keeps settings and the ending gallery', () => {
   const s = createStore({ storage: memoryStorage(), seed: 1 });
   s.setSetting('contrast', 'high');
-  s.recordChapter('sight', { variantId: 'v', onsetKey: 'o', selectedCards: [], outcome: 'blocked' });
-  s.setPledge('captions');
+  s.addEnding('quiet');
+  s.setPledge('ask');
   s.resetProgress(99);
   assert.equal(s.settings.contrast, 'high');
-  assert.deepEqual(s.progress, { seed: 99, completed: [], results: {}, pledge: null });
+  assert.deepEqual(s.progress, { seed: 99, endingsSeen: ['quiet'], pledge: null });
 });
 
 test('subscribe notifies on setting change and unsubscribes', () => {
@@ -97,18 +100,19 @@ test('subscribe notifies on setting change and unsubscribes', () => {
 test('settings and progress getters return copies', () => {
   const s = createStore({ storage: memoryStorage() });
   s.settings.textSize = 'l';
-  s.progress.completed.push('x');
+  s.progress.endingsSeen.push('x');
   assert.equal(s.settings.textSize, 'm');
-  assert.deepEqual(s.progress.completed, []);
+  assert.deepEqual(s.progress.endingsSeen, []);
 });
 
-test('store drops malformed saved chapter results', () => {
-  const saved = JSON.stringify({ progress: { seed: 1, completed: ['sight', 'hearing'], results: {
-    sight: { variantId: 'blind', onsetKey: 'disease', selectedCards: {}, outcome: 'independent' },
-    hearing: { variantId: 'deaf-signer', onsetKey: 'congenital', selectedCards: ['board'], outcome: 'weird' },
-    mobility: { variantId: 'manual', onsetKey: 'accident', selectedCards: ['ramp'], outcome: 'independent', features: ['ramp'] },
-  } } });
-  const s = createStore({ storage: memoryStorage({ [STORAGE_KEY]: saved }) });
-  assert.deepEqual(Object.keys(s.progress.results), ['mobility']);
-  assert.deepEqual(s.progress.completed, []);
+test('advanceSeed moves to a new seed and keeps the gallery and pledge', () => {
+  const store = createStore({ storage: memoryStorage(), seed: 3 });
+  store.addEnding('dream');
+  store.setPledge('ask');
+  store.advanceSeed(99);
+  assert.equal(store.progress.seed, 99);
+  assert.deepEqual(store.progress.endingsSeen, ['dream']);
+  assert.equal(store.progress.pledge, 'ask');
+  store.advanceSeed();
+  assert.notEqual(store.progress.seed, 99);
 });

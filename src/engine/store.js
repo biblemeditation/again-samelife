@@ -1,7 +1,8 @@
 // Settings and progress, persisted to localStorage when it is available.
 import { randomSeed } from './rng.js';
 
-export const STORAGE_KEY = 'same-day/v1';
+export const STORAGE_KEY = 'same-day/v2';
+export const LEGACY_KEY = 'same-day/v1';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   textSize: 'm',
@@ -60,18 +61,26 @@ export function safeStorage(win = globalThis) {
 }
 
 function freshProgress(seed) {
-  return { seed, completed: [], results: {}, pledge: null };
+  return { seed, endingsSeen: [], pledge: null };
 }
 
-function readSaved(storage) {
+function readKey(storage, key) {
   try {
-    const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return {};
+    const raw = storage.getItem(key);
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return parsed && typeof parsed === 'object' ? parsed : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+/** v2 if present; otherwise carry over only the settings from v1. */
+function readSaved(storage) {
+  const v2 = readKey(storage, STORAGE_KEY);
+  if (v2) return v2;
+  const v1 = readKey(storage, LEGACY_KEY);
+  return v1 ? { settings: v1.settings } : {};
 }
 
 function sanitizeSettings(saved) {
@@ -84,24 +93,11 @@ function sanitizeSettings(saved) {
   return settings;
 }
 
-const OUTCOMES = ['independent', 'assisted', 'blocked'];
-const isStringArray = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
-function isValidResult(r) {
-  return Boolean(r) && typeof r === 'object'
-    && typeof r.variantId === 'string' && typeof r.onsetKey === 'string'
-    && isStringArray(r.selectedCards) && OUTCOMES.includes(r.outcome)
-    && (r.features === undefined || isStringArray(r.features));
-}
-
 function sanitizeProgress(saved, fallbackSeed) {
   const p = freshProgress(fallbackSeed);
   if (!saved || typeof saved !== 'object') return p;
   if (Number.isInteger(saved.seed) && saved.seed >= 0) p.seed = saved.seed;
-  if (Array.isArray(saved.completed)) p.completed = saved.completed.filter((c) => typeof c === 'string');
-  if (saved.results && typeof saved.results === 'object' && !Array.isArray(saved.results)) {
-    for (const [id, r] of Object.entries(saved.results)) if (isValidResult(r)) p.results[id] = r;
-  }
-  p.completed = p.completed.filter((id) => id in p.results);
+  if (Array.isArray(saved.endingsSeen)) p.endingsSeen = [...new Set(saved.endingsSeen.filter((e) => typeof e === 'string'))];
   if (typeof saved.pledge === 'string') p.pledge = saved.pledge;
   return p;
 }
@@ -130,17 +126,23 @@ export function createStore({ storage = safeStorage(), seed } = {}) {
       persist();
       for (const fn of listeners) fn({ ...settings });
     },
-    recordChapter(chapterId, result) {
-      if (!progress.completed.includes(chapterId)) progress.completed.push(chapterId);
-      progress.results[chapterId] = clone(result);
+    addEnding(id) {
+      if (!progress.endingsSeen.includes(id)) progress.endingsSeen.push(id);
       persist();
     },
     setPledge(id) {
       progress.pledge = id;
       persist();
     },
+    /** A new life next time: change the seed, keep the gallery and the pledge. */
+    advanceSeed(newSeed = randomSeed()) {
+      let next = newSeed >>> 0;
+      if (next === progress.seed) next = (next + 1) >>> 0;
+      progress = { ...progress, seed: next };
+      persist();
+    },
     resetProgress(newSeed = randomSeed()) {
-      progress = freshProgress(newSeed);
+      progress = { ...freshProgress(newSeed), endingsSeen: progress.endingsSeen };
       persist();
     },
     subscribe(fn) {

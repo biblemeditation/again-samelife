@@ -41,6 +41,16 @@
   --radius: 10px;
   --radius-small: 6px;
   --stage-width: 46rem;
+
+  /* Each chapter keeps the tint of its persona's portrait. soft = backgrounds (ink text), strong = badges (white text). */
+  --ch-sight-soft: #dbe7ff;    --ch-sight-strong: #2f5bd3;
+  --ch-hearing-soft: #d5f2ef;  --ch-hearing-strong: #0b6e6d;
+  --ch-mobility-soft: #ffe1d6; --ch-mobility-strong: #c2410c;
+  --ch-develop-soft: #fff1c2;  --ch-develop-strong: #8a5a00;
+  --ch-soft: var(--surface-2);
+  --ch-strong: var(--ink);
+  --radius-large: 18px;
+  --lift: 0 1px 2px rgba(20, 33, 61, 0.06), 0 10px 28px -16px rgba(20, 33, 61, 0.35);
   font-size: 17px;
   color-scheme: light;
 }
@@ -62,6 +72,10 @@
     --focus-halo: #0f1626;
     --overlay: rgba(0, 0, 0, 0.92);
     --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+
+    --ch-sight-soft: #1d2b4d;    --ch-hearing-soft: #133a3a;
+    --ch-mobility-soft: #47261a; --ch-develop-soft: #3b3012;
+    --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px -16px rgba(0, 0, 0, 0.8);
     color-scheme: dark;
   }
 }
@@ -82,6 +96,10 @@
   --focus-halo: #0f1626;
   --overlay: rgba(0, 0, 0, 0.92);
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+
+  --ch-sight-soft: #1d2b4d;  --ch-hearing-soft: #133a3a;
+  --ch-mobility-soft: #47261a; --ch-develop-soft: #3b3012;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px -16px rgba(0, 0, 0, 0.8);
   color-scheme: dark;
 }
 

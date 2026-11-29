@@ -1,10 +1,8 @@
-// Chapter 4 — developmental: a precise routine, a notice nobody can read, and the notice you rewrote.
+// Developmental: a precise routine (adapt), a notice nobody can read (barrier), and the easy-read notice (replay).
 import { h } from '../../engine/dom.js';
 import { timerMs } from '../../engine/a11y.js';
-import { evaluate } from '../../logic/solutions.js';
-import { scoreRewrite, rewriteFeatures } from '../../logic/notice.js';
-import { button, narration } from '../../ui/widgets.js';
-import { renderReplayFallback, isIndependent } from './shared.js';
+import { button, narration, celebrate } from '../../ui/widgets.js';
+import { voice } from './shared.js';
 
 // ── Skill: cafe orders ──────────────────────────────────────
 function skill(ctx, api) {
@@ -14,7 +12,7 @@ function skill(ctx, api) {
   const cups = h('div', { class: 'actions orders__cups' });
   const hint = h('p', { class: 'orders__hint small', 'aria-live': 'polite' });
   const counter = h('p', { class: 'small muted', 'aria-live': 'polite' });
-  const finish = h('div', { class: 'stack', hidden: true }, narration([copy.done], { label: '다온 씨' }), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+  const finish = h('div', { class: 'stack', hidden: true }, voice(api, [copy.done]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
 
   function show() {
     const order = copy.orders[index];
@@ -104,7 +102,7 @@ function barrier(ctx, api) {
     clearInterval(tick);
     stage.replaceChildren(h('div', { class: 'barrier__end stack-lg' },
       h('p', { class: 'lead', tabindex: '-1', text }),
-      narration([copy.reflection], { label: '다온 씨의 말' }),
+      voice(api, [copy.reflection]),
       h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())),
     ));
     stage.querySelector('.lead').focus();
@@ -112,115 +110,11 @@ function barrier(ctx, api) {
   return () => { clearTimeout(timer); clearInterval(tick); };
 }
 
-// ── Design: rewrite the notice, then one more change ────────
-function design(ctx, api) {
-  const { chapter } = api;
-  const copy = chapter.scenes.design;
-  const items = chapter.rewrite.items;
-  const picks = [];
-  let index = 0;
-  const draft = h('ol', { class: 'draft' });
-  const area = h('div', { class: 'rewrite panel stack' });
-  const cardsArea = h('div', { class: 'stack', hidden: true });
-
-  function showItem() {
-    const item = items[index];
-    const feedback = h('div', { class: 'rewrite__feedback', 'aria-live': 'polite' });
-    const optionButtons = item.options.map((o, i) => h('button', {
-      class: 'rewrite__option', type: 'button',
-      on: { click: () => choose(i, optionButtons, feedback) },
-    }, o.text));
-    area.replaceChildren(
-      h('p', { class: 'small muted', text: `문장 ${index + 1}/${items.length} · ${item.idea}` }),
-      h('div', { class: 'rewrite__options' }, optionButtons),
-      feedback,
-    );
-  }
-  function choose(i, optionButtons, feedback) {
-    if (picks[index] !== undefined) return;
-    picks[index] = i;
-    const item = items[index];
-    const chosen = item.options[i];
-    optionButtons.forEach((b, j) => {
-      b.setAttribute('aria-disabled', 'true');
-      if (item.options[j].easiest) b.classList.add('is-easiest');
-      if (j === i) b.classList.add('is-chosen');
-    });
-    ctx.sfx?.play(chosen.easiest ? 'success' : 'buzz');
-    draft.append(h('li', { text: chosen.text }));
-    const last = index === items.length - 1;
-    const nextBtn = h('button', { class: 'btn btn--primary rewrite__next', type: 'button', on: { click: advance } }, last ? '마지막으로 하나 더' : copy.next);
-    feedback.replaceChildren(
-      h('p', {}, chosen.easiest ? copy.correct : `${copy.wrongPrefix} ${chosen.principle}`),
-      chosen.easiest ? null : h('p', { class: 'small muted', text: `쉬운 문장: ${item.options.find((o) => o.easiest).text}` }),
-      nextBtn,
-    );
-    nextBtn.focus();
-  }
-  function advance() {
-    index += 1;
-    if (index < items.length) { showItem(); area.querySelector('button').focus(); return; }
-    area.replaceChildren(h('p', { class: 'small muted', text: '안내문 고쳐 쓰기 완료' }));
-    showCards();
-  }
-  function showCards() {
-    let selected = null;
-    const confirm = button('이대로 바꾸기', () => {
-      if (!selected) { hint.textContent = '하나를 골라 주세요.'; return; }
-      const score = scoreRewrite(items, picks);
-      api.scratch.picks = [...picks];
-      api.setSelected([selected]);
-      api.setResult(evaluate(chapter, api.persona.variantId, [selected], rewriteFeatures(score)));
-      api.next();
-    });
-    confirm.setAttribute('aria-disabled', 'true');
-    const hint = h('p', { class: 'small muted', 'aria-live': 'polite' });
-    const buttons = chapter.cards.map((card) => {
-      const fb = h('p', { class: 'card-feedback small', hidden: true, text: card.feedback });
-      const b = h('button', { class: 'card-choice', type: 'button', 'aria-pressed': 'false' },
-        h('span', { class: 'card-choice__title', text: card.title }),
-        h('span', { class: 'card-choice__desc', text: card.description }));
-      b.addEventListener('click', () => {
-        selected = card.id;
-        buttons.forEach(({ btn, feedback }, k) => {
-          const on = chapter.cards[k].id === selected;
-          btn.setAttribute('aria-pressed', String(on));
-          feedback.hidden = !on;
-        });
-        confirm.removeAttribute('aria-disabled');
-        hint.textContent = '';
-      });
-      return { btn: b, feedback: fb, li: h('li', { class: 'design__item' }, b, fb) };
-    });
-    cardsArea.replaceChildren(
-      h('h3', { class: 'h3', text: copy.cardsHeading }),
-      h('p', { text: copy.cardsIntro }),
-      h('ul', { class: 'design__grid', role: 'list' }, buttons.map((x) => x.li)),
-      hint,
-      h('div', { class: 'actions' }, confirm),
-    );
-    cardsArea.hidden = false;
-    cardsArea.querySelector('h3').setAttribute('tabindex', '-1');
-    cardsArea.querySelector('h3').focus();
-  }
-
-  ctx.root.append(
-    h('h2', { class: 'h2', text: copy.heading }),
-    h('p', { class: 'lead', text: copy.intro }),
-    h('details', { class: 'panel' }, h('summary', { text: '원래 안내문 보기' }), h('p', { class: 'small', text: chapter.rewrite.original })),
-    area,
-    h('div', { class: 'panel stack' }, h('p', { class: 'small muted', text: '고쳐 쓴 안내문' }), draft),
-    cardsArea,
-  );
-  showItem();
-}
-
-// ── Replay: the notice you rewrote ──────────────────────────
+// ── Replay: the easy-read notice ────────────────────────────
 function replay(ctx, api) {
   const { chapter } = api;
   const copy = chapter.scenes.replay;
   ctx.root.append(h('h2', { class: 'h2', text: copy.heading }), h('p', { class: 'lead', text: copy.intro }));
-  if (!isIndependent(api)) { renderReplayFallback(ctx, api); return; }
   const features = api.result.features;
   const picks = api.scratch.picks ?? chapter.rewrite.items.map((it) => it.options.findIndex((o) => o.easiest));
   const lines = chapter.rewrite.items.map((it, i) => it.options[picks[i]]?.text ?? it.options.find((o) => o.easiest).text);
@@ -232,7 +126,7 @@ function replay(ctx, api) {
       if (!c.ok) { hint.textContent = copy.hint; ctx.sfx?.play('buzz'); return; }
       question.remove();
       ctx.sfx?.play('success');
-      success.replaceChildren(narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
+      success.replaceChildren(celebrate(), narration([chapter.outcomes.independent]), h('div', { class: 'actions' }, button('다음 장면으로', () => api.next())));
       success.hidden = false;
       success.querySelector('button').focus();
     }, { variant: 'secondary' }))),
@@ -248,4 +142,4 @@ function replay(ctx, api) {
   );
 }
 
-export default { skill, barrier, design, replay };
+export default { skill, barrier, replay };
