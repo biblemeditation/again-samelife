@@ -19,7 +19,8 @@ export function validateEvent(e, facts = FACTS) {
   const errors = [];
   const at = e?.id ?? '(no id)';
   if (!KINDS.includes(e.kind)) errors.push(`${at}: bad kind ${e.kind}`);
-  const floating = e.kind === 'adapt' || e.kind === 'big' || e.kind === 'gauge';
+  // Floating events take their stage from the life: adapt/big/gauge, and the scenes that follow an adult onset.
+  const floating = e.kind === 'adapt' || e.kind === 'big' || e.kind === 'gauge' || Boolean(e.followsOnset);
   if (floating ? e.stage !== 'any' : !STAGE_IDS.includes(e.stage)) errors.push(`${at}: bad stage ${e.stage}`);
   if (!Array.isArray(e.types) || !e.types.length || e.types.some((t) => !TYPES.includes(t))) errors.push(`${at}: bad types`);
   for (const key of ['art', 'title', 'text']) if (typeof e[key] !== 'string' || !e[key]) errors.push(`${at}: missing ${key}`);

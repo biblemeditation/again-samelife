@@ -3,6 +3,7 @@ import { STAGES } from './schedule.js';
 
 /** The stage an event belongs to in this life. Adapt and big events follow the onset. */
 export function stageOf(event, profile) {
+  if (event.followsOnset) return profile.onsetStage;
   if (event.stage !== 'any') return event.stage;
   return event.kind === 'adapt' ? profile.adaptStage : profile.bigStage;
 }
@@ -17,13 +18,21 @@ export function lifeTimeline(profile, schedule, eventById) {
   const base = schedule.filter((id) => eventById(id).kind !== 'gauge');
   const stages = base.map((id) => stageOf(eventById(id), profile));
   let prev = 0;
+  // In the onset's stage, what comes before the onset spreads up to the onset age, and the rest after it.
+  const onsetAt = base.findIndex((id) => eventById(id).kind === 'onset');
   const ages = base.map((id, i) => {
     const stage = stages[i];
     const k = STAGES.findIndex((s) => s.id === stage);
-    const from = STAGES[k].age;
-    const to = STAGES[k + 1]?.age ?? LAST_AGE;
-    const same = stages.filter((s) => s === stage).length;
-    const pos = stages.slice(0, i).filter((s) => s === stage).length;
+    let from = STAGES[k].age;
+    let to = STAGES[k + 1]?.age ?? LAST_AGE;
+    let inPart = (j) => stages[j] === stage;
+    if (onsetAt >= 0 && stage === profile.onsetStage && profile.onsetAge > from) {
+      const before = i < onsetAt;
+      if (before) to = profile.onsetAge; else from = profile.onsetAge;
+      inPart = (j) => stages[j] === stage && (j < onsetAt) === before;
+    }
+    const same = base.filter((_, j) => inPart(j)).length;
+    const pos = base.slice(0, i).filter((_, j) => inPart(j)).length;
     let age = from + Math.round(((pos + 0.5) * (to - from)) / same);
     if (eventById(id).kind === 'onset') age = profile.onsetAge;
     age = Math.max(age, prev);

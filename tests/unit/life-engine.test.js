@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMAINS, DEFAULT_SOCIETY, clampLevel, band, applyPolicies, policyCost } from '../../src/life/society.js';
-import { STAGES, STAGE_TARGET, drawProfile, buildSchedule } from '../../src/life/schedule.js';
+import { STAGES, STAGE_TARGET, drawProfile, buildSchedule, PRE_ONSET_TARGET } from '../../src/life/schedule.js';
 import { newLife, currentEvent, resolveEvent, applyChoice, applySpecialResult, isOver } from '../../src/life/state.js';
 import { endingFor, closedDoors } from '../../src/life/endings.js';
 import { protagonists, lifeEvents, eventById, endings, policies } from '../fixtures/life.js';
@@ -106,7 +106,9 @@ test('stage targets are met and no event repeats', () => {
       const st = e.stage === 'any' ? null : e.stage;
       if (st) perStage[st] = (perStage[st] ?? 0) + 1;
     }
-    for (const [st, n] of Object.entries(STAGE_TARGET)) assert.ok((perStage[st] ?? 0) + sched.filter((id) => eventById(id).stage === 'any' && [p.adaptStage, p.bigStage].includes(st)).length >= n, `${seed} ${st}`);
+    const order = STAGES.map((x) => x.id);
+    const pre = (st) => ['young', 'middle'].includes(p.onsetStage) && order.indexOf(st) < order.indexOf(p.onsetStage);
+    for (const [st, n] of Object.entries(STAGE_TARGET)) assert.ok((perStage[st] ?? 0) + sched.filter((id) => eventById(id).stage === 'any' && [p.adaptStage, p.bigStage].includes(st)).length >= (pre(st) ? (PRE_ONSET_TARGET[st] ?? n) : n), `${seed} ${st}`);
   }
 });
 
