@@ -1,4 +1,4 @@
-// "지금의 나": moments that come when a gauge is very low (≤3) or very high (≥8) at the end of a stage.
+// "지금의 나": moments that come when a gauge is very low (≤3) or very high (≥9) at the end of a stage.
 // Low moments: a way to recover, and a door that society opens or keeps closed — never the person's fault.
 // High moments: a chance that costs something, so no gauge just runs away.
 const low = (gauge, band, domain, factId, art, title, text, choices) =>
@@ -25,20 +25,20 @@ export const GAUGE_EVENTS = [
   ]),
   low('health', 'old', 'care', 'kr-living', 'scene-home', '기운이 많이 떨어졌어요', '요즘 기운이 없어 장 보러 나가기도 힘들어요.', [
     lock('visit', '방문 돌봄 서비스 받기', 'care', 4, '신청해도 대기가 길어 차례가 오지 않아요', { health: 2, independence: 1 }, '돌봄 선생님이 오가며 식사와 산책을 챙겨 줬어요.'),
-    c('family', '가족에게 도움 청하기', { health: 1, independence: -1 }, '가족이 장을 봐 줬어요. 고마우면서도 미안했어요.'),
+    c('family', '가족에게 도움 청하기', { health: 1 }, '가족이 장을 봐 줬어요. 고맙고 든든했어요.'),
     c('slow', '천천히 혼자 해 보기', { independence: 1, health: -1 }, '시간은 걸렸지만 스스로 해냈어요. 몸은 더 지쳤어요.'),
   ]),
   high('health', 'youth', 'scene-yard', '계주 선수로 뽑혔어요', '체육대회 반 대표 계주 선수로 뽑혔어요.', [
     c('run', '연습에 몰두하기', { relation: 1, dream: 1, health: -2 }, '반 친구들과 함께 뛰었어요. 무리해서 발목이 조금 아팠어요.'),
     c('cheer', '응원단으로 바꾸기', { relation: 1, health: -1 }, '목이 쉬도록 응원했어요. 감기 기운이 돌았어요.'),
   ]),
-  high('health', 'adult', 'scene-park', '마라톤 대회', '친구가 하프 마라톤에 같이 나가자고 해요.', [
-    c('race', '함께 달리기', { relation: 1, dream: 1, health: -2 }, '완주했어요! 며칠은 다리가 뻐근했어요.'),
-    c('pass', '이번엔 응원만 하기', { relation: 1, health: -1 }, '결승선에서 친구를 안아 줬어요. 새벽부터 서 있느라 피곤했어요.'),
+  high('health', 'adult', 'scene-park', '생활체육 대회', '동호회 친구가 생활체육 대회에 같이 나가자고 해요.', [
+    c('race', '대회에 나가기', { relation: 1, dream: 1, health: -2 }, '끝까지 경기를 마쳤어요! 며칠은 몸이 뻐근했어요.'),
+    c('pass', '이번엔 응원만 하기', { relation: 1, health: -1 }, '경기가 끝나고 친구를 안아 줬어요. 새벽부터 함께하느라 피곤했어요.'),
   ]),
-  high('health', 'old', 'scene-park', '걷기 모임 대장', '동네 걷기 모임에서 대장을 맡아 달래요.', [
-    c('lead', '대장 맡기', { relation: 1, independence: 1, health: -2 }, '매주 길을 정하고 이웃을 챙겼어요. 무릎이 시큰했어요.'),
-    c('walk', '함께 걷기만 하기', { relation: 1, health: -1 }, '이웃들과 걸었어요. 오래 걸어 조금 고단했어요.'),
+  high('health', 'old', 'scene-park', '운동 모임 대장', '동네 운동 모임에서 대장을 맡아 달래요.', [
+    c('lead', '대장 맡기', { relation: 1, independence: 1, health: -2 }, '매주 일정을 짜고 이웃을 챙겼어요. 몸이 많이 고단했어요.'),
+    c('join', '함께 참여만 하기', { relation: 1, health: -1 }, '이웃들과 함께 움직였어요. 오래 움직여 조금 고단했어요.'),
   ]),
   // ── 관계 ──
   low('relation', 'youth', 'education', 'kr-special-ed', 'scene-school', '점심시간에 혼자예요', '점심시간마다 혼자 밥을 먹어요. 말을 걸 기회가 잘 오지 않아요.', [
@@ -46,7 +46,7 @@ export const GAUGE_EVENTS = [
     c('club', '동아리 문 두드려 보기', { relation: 1 }, '긴장했지만 한 명과 연락처를 주고받았어요.'),
     c('alone', '혼자만의 시간 즐기기', { independence: 1 }, '책을 읽으며 나만의 시간을 보냈어요.'),
   ]),
-  low('relation', 'adult', 'care', 'kr-living', 'scene-cafe', '연락하는 사람이 줄었어요', '바쁘게 지내다 보니 연락하는 사람이 몇 명 남지 않았어요.', [
+  low('relation', 'adult', 'care', 'kr-living', 'scene-cafe', '연락하는 사람이 줄었어요', '요즘은 연락하는 사람이 몇 명 남지 않았어요.', [
     lock('group', '자조 모임에 나가기', 'care', 4, '근처에 참여할 수 있는 모임이 없어요', { relation: 2 }, '비슷한 경험을 한 사람들과 매달 만나기로 했어요.'),
     c('call', '옛 친구에게 먼저 연락하기', { relation: 1 }, '오랜만의 통화가 한 시간을 넘겼어요.'),
     c('work', '일에 더 집중하기', { dream: 1, relation: -1 }, '일은 잘 풀렸지만 주말이 조용했어요.'),
@@ -57,12 +57,12 @@ export const GAUGE_EVENTS = [
     c('plant', '화분 키우기', { health: 1 }, '화분을 돌보며 하루가 조금 덜 적적했어요.'),
   ]),
   high('relation', 'youth', 'scene-school', '동아리 회장 추천', '친구들이 동아리 회장을 맡아 달라고 해요.', [
-    c('lead', '회장 맡기', { independence: 1, dream: 1, relation: -1, health: -1 }, '행사를 꾸리느라 바빴고 친구들과 다투기도 했어요. 그래도 뿌듯했어요.'),
+    c('lead', '회장 맡기', { independence: 1, dream: 1, health: -2 }, '행사를 꾸리느라 몸은 지쳤지만 뿌듯했어요.'),
     c('decline', '이번엔 사양하기', { dream: 1, relation: -1 }, '회장은 사양하고 내 공부에 집중했어요. 친구들은 조금 서운해했어요.'),
   ]),
   high('relation', 'adult', 'scene-office', '함께 일하자는 제안', '오랜 친구가 같이 작은 가게를 열자고 해요.', [
     c('open', '함께 가게 열기', { dream: 2, relation: -2 }, '꿈에 한 발 다가갔어요. 바쁜 나날에 친구와 다투기도 했어요.'),
-    c('advise', '내 길을 가기', { independence: 1, relation: -1 }, '제안은 거절하고 내 길을 가기로 했어요. 친구는 서운해하면서도 응원해 줬어요.'),
+    c('advise', '틈틈이 도와주기', { relation: 1, dream: -1 }, '친구 가게 일을 돕느라 내 일은 조금 미뤘어요. 친구가 무척 고마워했어요.'),
   ]),
   high('relation', 'old', 'scene-home', '북적이는 집', '손주와 이웃이 자주 찾아와 집이 북적여요.', [
     c('host', '집을 사랑방으로 열기', { relation: 1, health: -2 }, '웃음이 끊이지 않았어요. 저녁이면 많이 고단했어요.'),
@@ -85,16 +85,16 @@ export const GAUGE_EVENTS = [
     c('leave', '가족에게 맡기기', { relation: 1, independence: -1 }, '가족이 알아서 정했어요. 편했지만 서운함도 남았어요.'),
   ]),
   high('independence', 'youth', 'scene-street', '혼자 떠나는 기차 여행', '방학에 혼자 기차 여행을 떠나 보고 싶어요.', [
-    c('go', '혼자 떠나기', { dream: 1, independence: -1 }, '길을 잃어 낯선 사람들에게 몇 번이나 물었어요. 그래도 끝까지 다녀왔어요.'),
-    c('friends', '친구와 함께 가기', { relation: 1, independence: -1 }, '친구에게 길 찾기를 맡기니 편하고 즐거웠어요.'),
+    c('go', '혼자 떠나기', { dream: 1, health: -1 }, '길을 헤매느라 녹초가 됐어요. 그래도 끝까지 다녀왔어요.'),
+    c('friends', '친구와 함께 가기', { relation: 1, dream: -1 }, '친구 일정에 맞추느라 가고 싶던 곳 몇 군데는 뺐어요. 그래도 즐거웠어요.'),
   ]),
   high('independence', 'adult', 'scene-office', '후배들의 질문', '후배들이 일하는 방법을 묻느라 줄을 서요.', [
-    c('mentor', '멘토 모임 만들기', { relation: 1, independence: -1 }, '후배들과 함께 일하며 서로 기대게 됐어요. 혼자 정하던 일도 같이 정했어요.'),
-    c('focus', '내 일에 집중하기', { dream: 1, relation: -1, independence: -1 }, '성과는 좋았지만 혼자 다 떠안느라 지치고 외로웠어요.'),
+    c('mentor', '멘토 모임 만들기', { relation: 1, dream: -1 }, '후배들을 챙기느라 내 일은 뒤로 밀렸어요. 그래도 뿌듯했어요.'),
+    c('focus', '내 일에 집중하기', { dream: 1, relation: -1 }, '성과는 좋았지만 조금 외로웠어요.'),
   ]),
   high('independence', 'old', 'scene-street', '주민 모임 대표', '아파트 주민 모임에서 대표를 맡아 달라고 해요.', [
-    c('lead', '대표 맡기', { relation: 1, dream: 1, independence: -1, health: -1 }, '입구에 경사로를 놓자는 안건을 통과시켰어요. 이웃들 뜻을 모으느라 내 뜻대로만 할 수는 없었어요.', ['advocate']),
-    c('advise', '조언만 하기', { relation: 1, independence: -1 }, '대표는 젊은 이웃에게 맡기고 조언만 했어요.'),
+    c('lead', '대표 맡기', { relation: 1, dream: 1, health: -2 }, '입구에 경사로를 놓자는 안건을 통과시켰어요. 회의가 많아 많이 피곤했어요.', ['advocate']),
+    c('advise', '조언만 하기', { relation: 1, dream: -1 }, '젊은 대표를 돕느라 하려던 일은 잠시 미뤘어요.'),
   ]),
   // ── 꿈 ──
   low('dream', 'youth', 'education', 'kr-special-ed', 'scene-school', '하고 싶은 게 없어요', '요즘은 하고 싶은 게 없다고 느껴져요. 뭘 좋아하는지도 잘 모르겠어요.', [
@@ -108,7 +108,7 @@ export const GAUGE_EVENTS = [
     c('new', '새로운 꿈 찾기', { dream: 1 }, '다른 길에서 하고 싶은 일을 새로 찾았어요.'),
   ]),
   low('dream', 'old', 'info', 'kiosk-law', 'scene-home', '해 보고 싶었던 일', '젊을 때 해 보고 싶었던 일이 문득 떠올라요.', [
-    lock('online', '온라인 평생교육 강좌 듣기', 'info', 4, '강좌 사이트가 화면 읽기와 자막을 지원하지 않아요', { dream: 2 }, '집에서 강좌를 들으며 오래된 꿈을 다시 꺼냈어요.'),
+    lock('online', '온라인 평생교육 강좌 듣기', 'info', 4, '강좌 사이트가 누구나 쓰기 어렵게 만들어져 있어요', { dream: 2 }, '집에서 강좌를 들으며 오래된 꿈을 다시 꺼냈어요.'),
     c('diary', '기록으로 남기기', { dream: 1 }, '하고 싶던 일들을 공책에 적어 손주에게 들려줬어요.'),
     c('let', '지난 일로 두기', { health: 1 }, '아쉬움을 내려놓으니 마음이 편해졌어요.'),
   ]),

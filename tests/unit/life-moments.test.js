@@ -25,9 +25,10 @@ const SOCIETY = { education: 3, work: 2, mobility: 2, info: 2, care: 2 };
 const lifeWith = (schedule, gauges, index = 0, society = SOCIETY) => ({ ...newLife({ ...PROFILE, start: gauges }, schedule, society), index });
 const deps = { events: EVENTS, eventById: byId, rules: DRIFT_RULES };
 
-test('thresholds are 3 and 8', () => {
+test('thresholds are 3 and 9', () => {
   assert.equal(GAUGE_LOW, 3);
-  assert.equal(GAUGE_HIGH, 8);
+  assert.equal(GAUGE_HIGH, 9);
+  assert.equal(pickMoment({ health: 5, relation: 8, independence: 5, dream: 5 }, 'young', EVENTS), null);
 });
 
 test('pickMoment returns null in childhood and when no gauge is extreme', () => {

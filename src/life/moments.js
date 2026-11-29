@@ -1,9 +1,9 @@
-// "지금의 나": extreme gauges add a moment at the end of a stage; at each new stage the gauges move each other.
+// "지금의 나": a gauge at ≤3 or ≥9 adds a moment at the end of a stage; at each new stage the gauges move each other.
 // Pure functions over a life. The seed schedule stays as it is; moments are inserted into this life only.
 import { lifeTimeline } from './timeline.js';
 
 export const GAUGE_LOW = 3;
-export const GAUGE_HIGH = 8;
+export const GAUGE_HIGH = 9;
 export const MOMENT_BAND = { school: 'youth', teen: 'youth', young: 'adult', middle: 'adult', old: 'old' };
 const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const MAX_DRIFT_LINES = 2;

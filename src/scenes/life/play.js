@@ -175,7 +175,9 @@ export function playScene(ctx) {
       h('div', { class: 'actions' }, button(L.continue, () => { shownStage = stage.id; pendingDrift = null; render(); }))));
     if (drift) {
       gauges.update(run.life.gauges, drift.before, { motion: motion() });
-      say(deltaSentence(drift.before, run.life.gauges));
+      // Read what the card shows: the reasons, then the numbers (spec §4.2; also keeps it apart from a fast-forward message).
+      const change = deltaSentence(drift.before, run.life.gauges);
+      say(`${L.driftTitle}: ${drift.lines.map((l) => l.text).join(' ')}${change ? ` ${change}` : ''}`);
     }
     focusIn(main.querySelector('h2'));
   }

@@ -410,7 +410,9 @@ test('stage change shows how the gauges moved each other', async () => {
       assert.ok((await line.locator('.drift__text').textContent()).trim().length > 4);
       for (const chip of await line.locator('.delta').allTextContents()) assert.match(chip.trim(), /^(건강|관계|자립|꿈) [+−]\d$/);
     }
-    if (await page.locator('.drift .delta').count()) await page.waitForFunction(() => /지금 \d+/.test(document.getElementById('live-polite').textContent));
+    const firstText = (await page.locator('.drift__text').first().textContent()).trim();
+    await page.waitForFunction((t) => { const live = document.getElementById('live-polite').textContent; return live.includes('지난 시간 동안') && live.includes(t); }, firstText);
+    if (await page.locator('.drift .delta').count()) assert.match(await page.textContent('#live-polite'), /지금 \d+/);
     assert.deepEqual(await runAxe(page), []);
   } finally {
     await game.close();

@@ -95,11 +95,10 @@ test('every ending is reachable', () => {
   assert.deepEqual(LIFE.endings.map((e) => e.id).filter((id) => !seen.has(id)), []);
 });
 
-test('moments come 2–4.5 times per life on average', () => {
-  // The approved thresholds (≤3 / ≥8) decide the count; it lands near 4 of the 5 possible. 4.5 guards against runaway.
+test('moments come 2–4 times per life on average', () => {
   const lives = ROWS.flatMap((r) => r.lives);
   const mean = lives.reduce((n, l) => n + l.history.filter((h) => h.kind === 'gauge').length, 0) / lives.length;
-  assert.ok(mean >= 2 && mean <= 4.5, `mean moments ${mean.toFixed(2)}`);
+  assert.ok(mean >= 2 && mean <= 4, `mean moments ${mean.toFixed(2)}`);
 });
 
 test('the second life meets different moments', () => {
