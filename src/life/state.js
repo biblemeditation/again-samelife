@@ -1,11 +1,12 @@
 // A life in progress: current event, open/locked choices, and applying what happened.
 import { band } from './society.js';
+import { advanceArc } from './arcs.js';
 
 const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const clampGauge = (n) => Math.max(0, Math.min(10, Math.round(n)));
 
 export function newLife(profile, schedule, society) {
-  return { profile, society: { ...society }, schedule: [...schedule], index: 0, gauges: { ...profile.start }, history: [], flags: [], momentStages: [], driftStages: [], shifts: [] };
+  return { profile, society: { ...society }, schedule: [...schedule], index: 0, gauges: { ...profile.start }, history: [], flags: [], momentStages: [], driftStages: [], shifts: [], arcs: {}, arcStages: [] };
 }
 
 export const isOver = (life) => life.index >= life.schedule.length;
@@ -36,7 +37,8 @@ export function applyChoice(life, choiceId, eventById) {
   const effects = variant.effects ?? {};
   const locked = resolved.choices.filter((c) => !c.open).map((c) => c.choice.id);
   const opened = resolved.choices.filter((c) => c.open && c.choice.requires).map((c) => c.choice.id);
-  return advance(life, { eventId: event.id, kind: event.kind, choiceId, band: resolved.band, effects, locked, opened, result: variant.result ?? '' }, effects, item.choice.flags);
+  const next = advance(life, { eventId: event.id, kind: event.kind, choiceId, band: resolved.band, effects, locked, opened, result: variant.result ?? '' }, effects, item.choice.flags);
+  return event.arc ? { ...next, arcs: advanceArc(life.arcs ?? {}, event, item.choice) } : next;
 }
 
 export function applySpecialResult(life, outcome, eventById) {

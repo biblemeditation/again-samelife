@@ -11,8 +11,9 @@ import { createRng } from '../../src/engine/rng.js';
 import { createBusStop, busStopStep, LOWFLOOR_BY_LEVEL } from '../../src/logic/busstop.js';
 import { settle } from '../../src/life/moments.js';
 import { DRIFT_RULES } from '../../src/content/life/drift.js';
+import { ARCS_BY_ID } from '../../src/content/life/arcs.js';
 
-const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES };
+const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES, arcsById: ARCS_BY_ID };
 
 const PICKS = {
   sight: ['info-sign', 'info-voice', 'work-assistant'],
@@ -28,8 +29,9 @@ function busStop(society, rng) {
   return stop.result === 'on-time' ? 'success' : 'fail';
 }
 
-/** Lives a life; `replay` (life 1's history) makes life 2 repeat the same choice for the same event whenever it is open. */
-function live(profile, schedule, society, rng, replay = null) {
+/** Lives a life; `replay` (life 1's history) makes life 2 repeat the same choice for the same event whenever it is open.
+ *  `style`: 'random' picks any open choice; 'starter' always opens a story when offered; 'decliner' never does. */
+function live(profile, schedule, society, rng, replay = null, style = 'random') {
   let life = newLife(profile, schedule, society);
   for (;;) {
     // Same boundary steps as the play screen: the finished stage's moment, then the new stage's drift.
@@ -44,7 +46,12 @@ function live(profile, schedule, society, rng, replay = null) {
     }
     const open = resolveEvent(ev, society).choices.filter((c) => c.open);
     const before = replay?.history.find((h) => h.eventId === ev.id)?.choiceId;
-    const pick = open.find((c) => c.choice.id === before) ?? open[Math.floor(rng() * open.length)];
+    let pool = open;
+    if (ev.arc?.step === 1 && style !== 'random') {
+      const wanted = open.filter((c) => (style === 'starter') === Boolean(c.choice.path));
+      if (wanted.length) pool = wanted;
+    }
+    const pick = open.find((c) => c.choice.id === before) ?? pool[Math.floor(rng() * pool.length)];
     life = applyChoice(life, pick.choice.id, eventById);
   }
   return life;
@@ -111,4 +118,85 @@ test('gauges stick at 0 or 10 no more than before', () => {
   const values = ROWS.flatMap((r) => r.lives.flatMap((l) => Object.values(l.gauges)));
   const stuck = values.filter((v) => v === 0 || v === 10).length / values.length;
   assert.ok(stuck <= 0.313, `saturated ${stuck.toFixed(3)}`);
+});
+
+test('a life meets about two story arcs, and arcs of every start stage get met', () => {
+  // Long arcs share ~11 '삶의 순간' slots, so a random picker opens about 1.5 of them and a player who opens every story about 2.3.
+  const lives = ROWS.flatMap((r) => r.lives);
+  const mean = lives.reduce((n, l) => n + Object.keys(l.arcs).length, 0) / lives.length;
+  assert.ok(mean >= 1.2 && mean <= 5, `arcs per life ${mean.toFixed(2)}`);
+  const met = new Set(lives.flatMap((l) => Object.keys(l.arcs)));
+  assert.deepEqual(LIFE.arcs.map((a) => a.id).filter((id) => !met.has(id)), [], 'every arc is met in some life');
+});
+
+test('most started arcs reach an ending', () => {
+  const arcs = ROWS.flatMap((r) => r.lives.flatMap((l) => Object.values(l.arcs)));
+  const ended = arcs.filter((a) => a.ended).length / Math.max(1, arcs.length);
+  assert.ok(ended >= 0.75, `ended ${ended.toFixed(2)}`);
+});
+
+test('two different games share fewer life moments than before', () => {
+  const lifeIds = (l) => new Set(l.history.filter((h) => h.kind === 'life').map((h) => h.eventId));
+  let sum = 0;
+  for (let i = 0; i < 100; i++) {
+    const a = lifeIds(ROWS[i].lives[0]);
+    const b = lifeIds(ROWS[i + 1].lives[0]);
+    sum += [...a].filter((x) => b.has(x)).length / Math.max(1, Math.min(a.size, b.size));
+  }
+  assert.ok(sum / 100 < 0.48, `overlap ${(sum / 100).toFixed(2)}`);
+});
+
+test('a life is only a little longer than before', () => {
+  // Before story arcs: 19.8 seed events + 3.4 moments. 청년 and 중년 each gained one slot so arcs from every stage get met.
+  const lives = ROWS.flatMap((r) => r.lives);
+  const mean = lives.reduce((n, l) => n + l.history.length, 0) / lives.length;
+  assert.ok(mean <= 19.8 + 3.4 + 2.3, `events per life ${mean.toFixed(1)}`);
+});
+
+function firstLives(style, n = 300) {
+  const out = [];
+  for (let seed = 1; seed <= n; seed++) {
+    const profile = drawProfile(seed, LIFE.protagonists);
+    out.push(live(profile, buildSchedule(profile, LIFE.events, seed), DEFAULT_SOCIETY, createRng(seed * 11 + 3), null, style));
+  }
+  return out;
+}
+
+test('a player who always starts stories meets two or more arcs, and every arc now and then', () => {
+  const lives = firstLives('starter');
+  const mean = lives.reduce((n, l) => n + Object.keys(l.arcs).length, 0) / lives.length;
+  assert.ok(mean >= 2, `arcs per life ${mean.toFixed(2)}`);
+  for (const a of LIFE.arcs) {
+    const share = lives.filter((l) => l.arcs[a.id]).length / lives.length;
+    assert.ok(share >= 0.03, `${a.id}: ${share.toFixed(3)}`);
+  }
+});
+
+test('standalone moments all appear, and none takes over', () => {
+  const lives = [...firstLives('random'), ...firstLives('starter'), ...firstLives('decliner')];
+  const standalone = LIFE.events.filter((e) => e.kind === 'life' && !e.arc);
+  for (const e of standalone) {
+    const share = lives.filter((l) => l.history.some((h) => h.eventId === e.id)).length / lives.length;
+    assert.ok(share > 0, `${e.id} never appears`);
+    assert.ok(share <= 0.6, `${e.id} appears in ${share.toFixed(2)} of games`);
+  }
+});
+
+test('for a player who never starts stories, society still changes the ending', () => {
+  let differ = 0;
+  let closed1 = 0;
+  let closed2 = 0;
+  const N = 300;
+  for (let seed = 1; seed <= N; seed++) {
+    const profile = drawProfile(seed, LIFE.protagonists);
+    const schedule = buildSchedule(profile, LIFE.events, seed);
+    const first = live(profile, schedule, DEFAULT_SOCIETY, createRng(seed * 13 + 1), null, 'decliner');
+    const second = live(profile, schedule, applyPolicies(DEFAULT_SOCIETY, PICKS[profile.typeId], LIFE.policies), createRng(seed * 13 + 2), first, 'decliner');
+    const [a, b] = [endingFor(first, LIFE.endings).id, endingFor(second, LIFE.endings).id];
+    if (a !== b) differ += 1;
+    if (a === 'closed') closed1 += 1;
+    if (b === 'closed') closed2 += 1;
+  }
+  assert.ok(closed1 / N <= 0.55, `life 1 closed ${(closed1 / N).toFixed(2)}`);
+  assert.ok(differ / N > 0.5, `ending changes in ${(differ / N).toFixed(2)}`);
 });

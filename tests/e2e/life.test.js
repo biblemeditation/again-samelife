@@ -146,7 +146,8 @@ async function playToEnd(page, { fastForward = false, onEvent } = {}) {
     }
     await step(page);
   }
-  titles.drifts = drifts;
+  // Not an array item, so deepEqual on two title lists compares only the events.
+  Object.defineProperty(titles, 'drifts', { value: drifts, enumerable: false });
   return titles;
 }
 
@@ -234,7 +235,7 @@ test('same choice can open in life 2', async () => {
         target = {
           title: (await page.textContent('.life-event h2')).trim(),
           label: (await locked.first().locator('.life-choice__text').textContent()).trim(),
-          domain: await page.getAttribute('.life-event', 'data-domain'),
+          domain: await locked.first().getAttribute('data-domain'),
         };
       },
     });
@@ -439,6 +440,98 @@ test('ending recap shows how the gauges moved', async () => {
     await page.waitForSelector('.scene--ending');
     assert.ok(met.drifts > 0, 'this life had drift');
     assert.match(await page.textContent('.recap'), /지난 시간 동안/);
+  } finally {
+    await game.close();
+  }
+});
+
+const ARC_EYEBROW = /^이야기 · (.+) \((\d)\/(\d)\)$/;
+async function arcInfo(page) {
+  if ((await phase(page)) !== 'event') return null;
+  const eyebrow = page.locator('.life-event .eyebrow');
+  if (!(await eyebrow.count())) return null;
+  const m = ARC_EYEBROW.exec((await eyebrow.textContent()).trim());
+  return m ? { arc: m[1], step: Number(m[2]), of: Number(m[3]), title: (await page.textContent('.life-event h2')).trim() } : null;
+}
+
+test('an arc scene shows its story and what comes next', async () => {
+  const game = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    let seen = false;
+    for (let i = 0; i < 120 && !seen; i++) {
+      if (await arcInfo(page)) { seen = true; break; }
+      await step(page);
+    }
+    assert.ok(seen, 'an arc scene appears');
+    assert.deepEqual(await runAxe(page), []);
+    await press(page, page.locator('.life-choice[data-path]:not([aria-disabled="true"]), .life-choice[data-end]:not([aria-disabled="true"])').first());
+    const note = (await page.textContent('.arc-note')).trim();
+    assert.match(note, /이야기는 .+ 이어져요\.$|: .+/);
+    await page.waitForFunction((t) => document.getElementById('live-polite').textContent.includes(t), note);
+  } finally {
+    await game.close();
+  }
+});
+
+test('ending lists my stories and the final compares them', async () => {
+  const game = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    await playToEnd(page);
+    await page.waitForSelector('.scene--ending');
+    const items = await page.locator('.stories li').allTextContents();
+    assert.ok(items.length >= 1, 'stories listed');
+    for (const t of items) assert.match(t, /: .+|이야기는 계속돼요/);
+    await changeSociety(page, []);
+    await playToEnd(page);
+    await page.waitForSelector('.scene--final');
+    assert.equal(await page.locator('.final__life .stories').count(), 2);
+  } finally {
+    await game.close();
+  }
+});
+
+test('a different choice in life 2 leads to a different scene', async () => {
+  const game = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    let target = null;
+    let next1 = null;
+    for (let i = 0; i < 200 && !(await page.locator('.scene--ending').count()); i++) {
+      const info = await arcInfo(page);
+      if (info && target && !next1 && info.arc === target.arc && info.step === target.step + 1) next1 = info.title;
+      if (info && !target && info.step < info.of) {
+        const paths = await page.$$eval('.life-choice[data-path]:not([aria-disabled="true"])', (els) => els.map((e) => e.dataset.path));
+        const distinct = [...new Set(paths)];
+        if (distinct.length >= 2) {
+          target = { ...info, chosen: distinct[0], other: distinct[1] };
+          await press(page, page.locator(`.life-choice[data-path="${distinct[0]}"]:not([aria-disabled="true"])`).first());
+          continue;
+        }
+      }
+      await step(page);
+    }
+    assert.ok(target && next1, 'life 1 meets a branching arc scene and its next scene');
+    await page.waitForSelector('.scene--ending');
+    await changeSociety(page, []);
+    let next2 = null;
+    let branched = false;
+    for (let i = 0; i < 200 && !(await page.locator('.scene--final').count()); i++) {
+      const info = await arcInfo(page);
+      if (info && branched && !next2 && info.arc === target.arc && info.step === target.step + 1) next2 = info.title;
+      if (info && !branched && info.title === target.title) {
+        branched = true;
+        await press(page, page.locator(`.life-choice[data-path="${target.other}"]:not([aria-disabled="true"])`).first());
+        continue;
+      }
+      await step(page);
+    }
+    assert.ok(branched && next2, 'life 2 reaches the same scene and the next one');
+    assert.notEqual(next2, next1);
   } finally {
     await game.close();
   }

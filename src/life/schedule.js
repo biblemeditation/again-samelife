@@ -10,7 +10,7 @@ export const STAGES = [
   { id: 'middle', age: 35, label: '중년' },
   { id: 'old', age: 65, label: '노년' },
 ];
-export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 4, middle: 3, old: 2 };
+export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 5, middle: 4, old: 2 };
 const ORDER = STAGES.map((s) => s.id);
 const ENCOUNTER_STAGES = ['school', 'young'];
 
@@ -74,10 +74,19 @@ export function buildSchedule(profile, events, seed) {
     }
     const whenOk = (e) => !e.when || (e.when === 'before' ? !afterOnset : afterOnset);
     const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
-    const life = events.filter((e) => e.kind === 'life' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const lifePool = events.filter((e) => e.kind === 'life' && !(e.arc && e.arc.step > 1) && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const starters = lifePool.filter((e) => e.arc);
+    const life = lifePool.filter((e) => !e.arc);
     let preferSociety = afterOnset;
+    let starterFirst = rng() < 0.6; // most stages open with a story starter; some with a standalone moment
     while (out.length - specials < STAGE_TARGET[stage]) {
-      const id = (preferSociety && afterOnset ? take(society) : null) ?? take(life) ?? (afterOnset ? take(society) : null);
+      // The stage's first '삶의 순간' usually offers a story starter; the next ones prefer standalone moments.
+      const lifeSlot = () => {
+        const picked = starterFirst ? (take(starters) ?? take(life)) : (take(life) ?? take(starters));
+        if (picked) starterFirst = false;
+        return picked;
+      };
+      const id = (preferSociety && afterOnset ? take(society) : null) ?? lifeSlot() ?? (afterOnset ? take(society) : null);
       if (!id) break;
       out.push(id);
       preferSociety = !preferSociety;

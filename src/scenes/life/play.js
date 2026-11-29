@@ -5,6 +5,7 @@ import { COPY } from '../../content/copy.js';
 import { FACTS } from '../../content/facts.js';
 import { LIFE, eventById } from '../../content/life/index.js';
 import { DRIFT_RULES } from '../../content/life/drift.js';
+import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
@@ -21,7 +22,7 @@ const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const SPECIAL_KINDS = ['adapt', 'big'];
 const CHILD_STAGES = ['child', 'school', 'teen'];
 const signed = (d) => `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
-const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES };
+const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES, arcsById: ARCS_BY_ID };
 const chips = (effects) => Object.entries(effects).filter(([, d]) => d)
   .map(([k, d]) => h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` }));
 /** "관계 +1, 지금 6. 꿈 −1, 지금 3" — every gauge change in numbers and words (spec §4.3). */
@@ -187,8 +188,9 @@ export function playScene(ctx) {
     main.dataset.phase = special ? 'special' : 'event';
     setHead(at.age, stage);
     society.update(run.life.society, event.domain ?? null);
-    const kind = event.kind === 'gauge' ? `${L.kinds.gauge} · ${L.momentCause[event.level][event.gauge]}`
-      : event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
+    const kind = event.arc ? L.arcEyebrow(ARCS_BY_ID[event.arc.id].title, event.arc.step, event.arc.of)
+      : event.kind === 'gauge' ? `${L.kinds.gauge} · ${L.momentCause[event.level][event.gauge]}`
+        : event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
     const card = h('article', { class: `life-event life-event--${event.kind}`, 'data-domain': event.domain ?? null },
       ctx.art ? h('div', { class: 'life-event__art' }, ctx.art(event.art)) : null,
       h('div', { class: 'life-event__body stack' },
@@ -227,6 +229,16 @@ export function playScene(ctx) {
     if (carry) say('');
   }
 
+  /** For a story scene: where the story goes next, or how it ended. */
+  function arcNote(event, choiceId) {
+    if (!event.arc) return '';
+    const arc = ARCS_BY_ID[event.arc.id];
+    const choice = event.choices.find((c) => c.id === choiceId);
+    if (choice?.end) return L.arcEnd(arc.title, choice.end);
+    const next = choice?.path ? arc.steps[event.arc.step] : null;
+    return next ? L.arcNext(arc.title, L.arcNextStage[next.stage]) : '';
+  }
+
   function explain(reason) {
     ctx.sfx?.play('buzz');
     ctx.announce(`${L.locked} ${reason}`);
@@ -261,8 +273,10 @@ export function playScene(ctx) {
     const deltas = GAUGES.map((k) => ({ k, d: after.gauges[k] - before.gauges[k] })).filter((x) => x.d !== 0);
     const fact = event.factId ? FACTS[event.factId] : null;
     const result = h('p', { class: 'life-outcome__result', text: [skipped ? L.skipped : '', entry.result].filter(Boolean).join(' ') || L.skipped });
+    const note = arcNote(event, entry.choiceId);
     slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
       result,
+      note ? h('p', { class: 'arc-note', text: note }) : null,
       deltas.length
         ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, deltas.map(({ k, d }) =>
           h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` })))
@@ -270,7 +284,8 @@ export function playScene(ctx) {
       fact ? factCard(fact) : null,
       h('div', { class: 'actions' }, button(L.continue, render))));
     gauges.update(after.gauges, before.gauges, { motion: motion() });
-    if (deltas.length) ctx.announce(deltaSentence(before.gauges, after.gauges));
+    const spoken = [note, deltas.length ? deltaSentence(before.gauges, after.gauges) : ''].filter(Boolean).join(' ');
+    if (spoken) ctx.announce(spoken);
     focusIn(result);
   }
 

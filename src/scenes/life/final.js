@@ -12,7 +12,7 @@ import { endingFor, closedDoors, openDoorCount } from '../../life/endings.js';
 import { getRun, clearRun } from '../../run.js';
 import { button, factCard } from '../../ui/widgets.js';
 import { pledgeSection, closingLines } from '../../ui/pledge.js';
-import { gaugeList } from './ending.js';
+import { gaugeList, storyList } from './ending.js';
 
 const C = COPY.final;
 
@@ -23,6 +23,7 @@ function lifeColumn(title, life) {
     h('p', { class: 'final__ending', text: ending.name }),
     h('p', { class: 'small muted', text: ending.summary }),
     gaugeList(life.gauges),
+    storyList(life),
     h('p', { class: 'final__doors' },
       h('strong', { text: `열린 문 ${openDoorCount(life, EVENTS)}개` }), ` · 닫혔던 문 ${closedDoors(life, EVENTS).length}개`));
 }

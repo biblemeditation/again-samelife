@@ -87,3 +87,47 @@ export function validateLifeContent({ protagonists, events, endings, policies },
   }
   return errors;
 }
+
+/** Story arcs: shape, order, and that every path reaches a next scene or an ending. */
+export function validateArcs(arcs) {
+  const errors = [];
+  const ids = new Set();
+  for (const arc of arcs) {
+    const at = `arc ${arc.id}`;
+    if (!arc.title) errors.push(`${at}: missing title`);
+    const steps = arc.steps ?? [];
+    const n = steps.length;
+    if (steps[0]?.stage === 'middle' ? n !== 2 : n < 3 || n > 5) errors.push(`${at}: needs 3–5 steps (2 when it starts in middle age), has ${n}`);
+    let prev = -1;
+    steps.forEach((st, i) => {
+      const idx = STAGE_IDS.indexOf(st.stage);
+      if (idx <= prev) errors.push(`${at}: step ${i + 1} stage ${st.stage} must come after the previous step's stage`);
+      prev = idx;
+      const keys = Object.keys(st.variants ?? {});
+      if (i === 0 && (keys.length !== 1 || keys[0] !== 'start')) errors.push(`${at}: step 1 needs the single variant start`);
+      const final = i === n - 1;
+      for (const [path, ev] of Object.entries(st.variants ?? {})) {
+        const where = `${at}.${i + 1}.${path}`;
+        if (ids.has(ev.id)) errors.push(`${where}: duplicate id ${ev.id}`);
+        ids.add(ev.id);
+        if (ev.id !== `arc-${arc.id}-${i + 1}-${path}`) errors.push(`${where}: id must be arc-${arc.id}-${i + 1}-${path}`);
+        if (ev.kind !== 'life' || ev.stage !== st.stage || ev.arc?.id !== arc.id || ev.arc?.step !== i + 1 || ev.arc?.of !== n || ev.arc?.path !== path) errors.push(`${where}: arc fields must match the step`);
+        if (i === 0 && !ev.choices.some((c) => c.path)) errors.push(`${where}: a starter needs a choice that opens the arc (path)`);
+        for (const c of ev.choices) {
+          if (final) {
+            if (!c.end) errors.push(`${where}.${c.id}: every final choice needs an end`);
+            continue;
+          }
+          if (i > 0 && !c.path && !c.end) errors.push(`${where}.${c.id}: needs path or end`);
+          if (c.path && !steps[i + 1].variants?.[c.path]) errors.push(`${where}.${c.id}: path ${c.path} has no next scene`);
+        }
+      }
+      if (i > 0) {
+        for (const path of keys) {
+          if (!Object.values(steps[i - 1].variants ?? {}).some((ev) => ev.choices.some((c) => c.path === path))) errors.push(`${at}.${i + 1}.${path}: no choice leads here`);
+        }
+      }
+    });
+  }
+  return errors;
+}

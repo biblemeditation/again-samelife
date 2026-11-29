@@ -63,7 +63,7 @@ test('closed ending does not blame the person', () => {
   const closed = ENDINGS.find((e) => e.id === 'closed');
   assert.match(closed.summary, /문/);
   assert.doesNotMatch(closed.summary, /못해서|부족해서|실패/);
-  assert.deepEqual(ENDINGS.map((e) => e.id), ['dream', 'changer', 'self', 'together', 'closed', 'steady', 'quiet']);
+  assert.deepEqual(ENDINGS.map((e) => e.id), ['dream', 'changer', 'self', 'steady', 'together', 'closed', 'quiet']);
   assert.equal(ENDINGS.at(-1).when, undefined);
 });
 
@@ -165,5 +165,54 @@ test('moment lock reasons speak to everyone, and low moments do not blame habits
   for (const e of GAUGE_EVENTS) {
     for (const c of e.choices.filter((x) => x.requires)) assert.doesNotMatch(c.locked, /화면 읽기|자막|수어|점자|휠체어/, `${e.id}.${c.id}`);
     if (e.level === 'low') assert.doesNotMatch(e.text, /바쁘게 지내다|게을|탓/, e.id);
+  }
+});
+
+const BODY_ASSUMPTION = /걸어|걷기|걸었|걸음|달리|뛰어|뒹굴|나르며|눈으로 보|귀로 듣|소리를 듣|목소리만|음악 듣기|노래를 들었|음악을 들었|소리를 들었/;
+const ALLOWED_IDIOMS = /강의(를)? 들었어요|강의 듣기|강의를 듣/g;
+
+test('story arcs pass validateArcs', async () => {
+  const { ARCS } = await import('../../src/content/life/arcs.js');
+  const { validateArcs } = await import('../../src/content/life/validate.js');
+  assert.deepEqual(validateArcs(ARCS), []);
+});
+
+test('arc scenes make no body or sense assumptions', async () => {
+  const { ARC_EVENTS } = await import('../../src/content/life/arcs.js');
+  for (const e of ARC_EVENTS) {
+    const words = [e.title, e.text, ...e.choices.flatMap((c) => [c.label, c.result, c.end ?? '', c.locked ?? ''])].join(' ');
+    assert.doesNotMatch(words.replace(ALLOWED_IDIOMS, ''), BODY_ASSUMPTION, e.id);
+    assert.ok(EVENTS.includes(e), `${e.id} is in EVENTS`);
+  }
+});
+
+test('arcs pass through society doors', async () => {
+  const { ARCS } = await import('../../src/content/life/arcs.js');
+  const gated = ARCS.filter((a) => a.steps.some((s) => Object.values(s.variants).some((ev) => ev.choices.some((c) => c.requires))));
+  assert.ok(gated.length >= 6, `${gated.length} arcs with a society door`);
+});
+
+test('arc counts by start stage', async () => {
+  const { ARCS } = await import('../../src/content/life/arcs.js');
+  const starts = {};
+  for (const a of ARCS) starts[a.steps[0].stage] = (starts[a.steps[0].stage] ?? 0) + 1;
+  assert.equal(ARCS.length, 20);
+  assert.deepEqual(starts, { child: 3, school: 4, teen: 4, young: 5, middle: 4 });
+});
+
+
+test('society doors open their own branch in at least six arcs', async () => {
+  const { ARCS } = await import('../../src/content/life/arcs.js');
+  const withOwnBranch = ARCS.filter((a) => a.steps.some((s, i) => i < a.steps.length - 1 && Object.values(s.variants).some((ev) => {
+    const openPaths = new Set(ev.choices.filter((c) => !c.requires).map((c) => c.path));
+    return ev.choices.some((c) => c.requires && c.path && !openPaths.has(c.path));
+  })));
+  assert.ok(withOwnBranch.length >= 6, `${withOwnBranch.length} arcs where an open door leads somewhere else`);
+});
+
+test('declining a story still gives the moment a small result', async () => {
+  const { ARCS } = await import('../../src/content/life/arcs.js');
+  for (const a of ARCS) for (const c of a.steps[0].variants.start.choices.filter((x) => !x.path)) {
+    assert.ok(Object.values(c.effects).some((v) => v !== 0), `${a.id}.${c.id}`);
   }
 });
