@@ -10,7 +10,7 @@ export const STAGES = [
   { id: 'middle', age: 35, label: '중년' },
   { id: 'old', age: 65, label: '노년' },
 ];
-export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 4, middle: 3, old: 2 };
+export const STAGE_TARGET = { child: 2, school: 3, teen: 3, young: 5, middle: 3, old: 2 };
 const ORDER = STAGES.map((s) => s.id);
 const ENCOUNTER_STAGES = ['school', 'young'];
 
@@ -74,10 +74,13 @@ export function buildSchedule(profile, events, seed) {
     }
     const whenOk = (e) => !e.when || (e.when === 'before' ? !afterOnset : afterOnset);
     const society = events.filter((e) => e.kind === 'society' && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
-    const life = events.filter((e) => e.kind === 'life' && !(e.arc && e.arc.step > 1) && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    const lifePool = events.filter((e) => e.kind === 'life' && !(e.arc && e.arc.step > 1) && e.stage === stage && hasType(e, profile.typeId) && whenOk(e));
+    // Story starters are offered first; standalone moments fill what is left.
+    const starters = lifePool.filter((e) => e.arc);
+    const life = lifePool.filter((e) => !e.arc);
     let preferSociety = afterOnset;
     while (out.length - specials < STAGE_TARGET[stage]) {
-      const id = (preferSociety && afterOnset ? take(society) : null) ?? take(life) ?? (afterOnset ? take(society) : null);
+      const id = (preferSociety && afterOnset ? take(society) : null) ?? take(starters) ?? take(life) ?? (afterOnset ? take(society) : null);
       if (!id) break;
       out.push(id);
       preferSociety = !preferSociety;

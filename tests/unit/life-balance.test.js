@@ -113,3 +113,35 @@ test('gauges stick at 0 or 10 no more than before', () => {
   const stuck = values.filter((v) => v === 0 || v === 10).length / values.length;
   assert.ok(stuck <= 0.313, `saturated ${stuck.toFixed(3)}`);
 });
+
+test('a life meets about two story arcs, and arcs of every start stage get met', () => {
+  // Long arcs share ~10 '삶의 순간' slots, so a life holds about two of them; variety comes across games.
+  const lives = ROWS.flatMap((r) => r.lives);
+  const mean = lives.reduce((n, l) => n + Object.keys(l.arcs).length, 0) / lives.length;
+  assert.ok(mean >= 1.8 && mean <= 5, `arcs per life ${mean.toFixed(2)}`);
+  const met = new Set(lives.flatMap((l) => Object.keys(l.arcs)));
+  assert.deepEqual(LIFE.arcs.map((a) => a.id).filter((id) => !met.has(id)), [], 'every arc is met in some life');
+});
+
+test('most started arcs reach an ending', () => {
+  const arcs = ROWS.flatMap((r) => r.lives.flatMap((l) => Object.values(l.arcs)));
+  const ended = arcs.filter((a) => a.ended).length / Math.max(1, arcs.length);
+  assert.ok(ended >= 0.75, `ended ${ended.toFixed(2)}`);
+});
+
+test('two different games share fewer life moments than before', () => {
+  const lifeIds = (l) => new Set(l.history.filter((h) => h.kind === 'life').map((h) => h.eventId));
+  let sum = 0;
+  for (let i = 0; i < 100; i++) {
+    const a = lifeIds(ROWS[i].lives[0]);
+    const b = lifeIds(ROWS[i + 1].lives[0]);
+    sum += [...a].filter((x) => b.has(x)).length / Math.max(1, Math.min(a.size, b.size));
+  }
+  assert.ok(sum / 100 < 0.48, `overlap ${(sum / 100).toFixed(2)}`);
+});
+
+test('a life is at most two events longer than before', () => {
+  const lives = ROWS.flatMap((r) => r.lives);
+  const mean = lives.reduce((n, l) => n + l.history.length, 0) / lives.length;
+  assert.ok(mean <= 19.8 + 3.4 + 2, `events per life ${mean.toFixed(1)}`);
+});

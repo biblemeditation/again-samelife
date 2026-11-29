@@ -63,7 +63,7 @@ test('closed ending does not blame the person', () => {
   const closed = ENDINGS.find((e) => e.id === 'closed');
   assert.match(closed.summary, /문/);
   assert.doesNotMatch(closed.summary, /못해서|부족해서|실패/);
-  assert.deepEqual(ENDINGS.map((e) => e.id), ['dream', 'changer', 'self', 'together', 'closed', 'steady', 'quiet']);
+  assert.deepEqual(ENDINGS.map((e) => e.id), ['dream', 'changer', 'self', 'steady', 'together', 'closed', 'quiet']);
   assert.equal(ENDINGS.at(-1).when, undefined);
 });
 

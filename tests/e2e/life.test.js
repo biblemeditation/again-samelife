@@ -146,7 +146,8 @@ async function playToEnd(page, { fastForward = false, onEvent } = {}) {
     }
     await step(page);
   }
-  titles.drifts = drifts;
+  // Not an array item, so deepEqual on two title lists compares only the events.
+  Object.defineProperty(titles, 'drifts', { value: drifts, enumerable: false });
   return titles;
 }
 
