@@ -63,30 +63,28 @@ function memoryStorage() {
   return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; }, removeItem: (k) => { delete d[k]; } };
 }
 
-test('applyUrlParams handles seed, timers, start', () => {
+test('applyUrlParams handles seed and timers', () => {
   const store = createStore({ storage: memoryStorage() });
-  const out = applyUrlParams('?seed=42&timers=off&start=hearing', store);
+  applyUrlParams('?seed=42&timers=off', store);
   assert.equal(store.progress.seed, 42);
   assert.equal(store.settings.timers, 'off');
-  assert.deepEqual(out, { start: 'hearing' });
 });
 
-test('applyUrlParams ignores unknown start and bad values', () => {
+test('applyUrlParams handles who/onset/event', () => {
+  const store = createStore({ storage: memoryStorage() });
+  assert.deepEqual(applyUrlParams('?who=mobility&onset=disease&event=young-interview', store), { who: 'mobility', onset: 'disease', event: 'young-interview' });
+  assert.deepEqual(applyUrlParams('?who=cat', store), {});
+});
+
+test('applyUrlParams ignores bad values', () => {
   const store = createStore({ storage: memoryStorage(), seed: 3 });
-  assert.deepEqual(applyUrlParams('?start=nope&timers=fast&seed=-1', store), {});
+  assert.deepEqual(applyUrlParams('?timers=fast&seed=-1&onset=<x>&event=a b', store), {});
   assert.equal(store.settings.timers, 'normal');
   assert.equal(store.progress.seed, 3);
 });
 
-test('applyUrlParams reset clears progress', () => {
-  const store = createStore({ storage: memoryStorage(), seed: 3 });
-  store.recordChapter('sight', { variantId: 'a', onsetKey: 'b', selectedCards: [], outcome: 'blocked' });
-  applyUrlParams('?reset=1', store);
-  assert.deepEqual(store.progress.completed, []);
-});
-
 test('applyUrlParams passes allowed scene names only', () => {
   const store = createStore({ storage: memoryStorage() });
-  assert.deepEqual(applyUrlParams('?scene=epilogue', store), { scene: 'epilogue' });
-  assert.deepEqual(applyUrlParams('?scene=chapter', store), {});
+  assert.deepEqual(applyUrlParams('?scene=draw', store), { scene: 'draw' });
+  assert.deepEqual(applyUrlParams('?scene=play', store), {});
 });

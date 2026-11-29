@@ -1,9 +1,8 @@
 // Scene state machine: one scene on screen at a time.
 import { focusHeading } from './a11y.js';
 
-const GAME_NAME = '다시, 같은 하루';
-
-export function createRouter({ root, scenes, services = {} }) {
+export function createRouter({ root, scenes, services = {}, gameName = '다시, 같은 삶' }) {
+  const GAME_NAME = gameName;
   let cleanup = null;
   let current = null;
   let rendering = false;

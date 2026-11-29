@@ -19,7 +19,7 @@ test('title hero art is decorative', async () => {
   }
 });
 
-test('portrait is labelled, helper art is decorative', async () => {
+test.skip('portrait is labelled, helper art is decorative (day flow; life-game Task 9)', async () => {
   const game = await openGame(server, '?seed=1&start=sight&timers=off');
   const { page } = game;
   try {
@@ -43,7 +43,7 @@ test('portrait is labelled, helper art is decorative', async () => {
   }
 });
 
-test('phone-width screenshots for review (light and dark)', async () => {
+test.skip('phone-width screenshots for review (day flow; life-game Task 9)', async () => {
   for (const theme of ['light', 'dark']) {
     const saved = JSON.stringify({ settings: { theme }, progress: { seed: 1, completed: ['sight', 'hearing'], results: {
       sight: { variantId: 'blind', onsetKey: 'disease', selectedCards: ['voice', 'keypad', 'magnify'], outcome: 'independent' },

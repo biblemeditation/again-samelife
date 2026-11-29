@@ -3,11 +3,17 @@ import { h } from '../engine/dom.js';
 import { COPY } from '../content/copy.js';
 
 const FLOW = [
-  ['만나기', '누군가의 하루를 만나요'],
-  ['겪기', '그 하루를 막는 문턱을 겪어요'],
-  ['고치기', '설계자가 되어 바꿔요'],
-  ['다시', '같은 하루를 다시 살아요'],
+  ['태어나기', '통계로 한 사람의 삶이 정해져요'],
+  ['살아가기', '선택하며 일생을 살아요'],
+  ['바꾸기', '그 삶을 막던 사회를 바꿔요'],
+  ['다시', '같은 삶을 다시 살아요'],
 ];
+
+/** "다시, 같은 삶" → highlighted "다시" + the rest, from COPY.title. */
+function titleParts() {
+  const [first, ...rest] = COPY.title.split(', ');
+  return rest.length ? [h('span', { class: 'title__mark', text: first }), `, ${rest.join(', ')}`] : [COPY.title];
+}
 
 export function titleScene(ctx) {
   ctx.setTitle('');
@@ -29,10 +35,10 @@ export function titleScene(ctx) {
       ctx.art ? h('div', { class: 'title__hero' }, ctx.art('hero')) : null,
       h('div', { class: 'title__head' },
         h('p', { class: 'eyebrow', text: '장애 이해 게임' }),
-        h('h1', { class: 'display title__name' }, h('span', { class: 'title__mark', text: '다시' }), ', 같은 하루'),
+        h('h1', { class: 'display title__name' }, ...titleParts()),
         h('p', { class: 'lead', text: COPY.subtitle }),
       ),
-      h('div', { class: 'title__cta' }, start, h('p', { class: 'small muted', text: '약 15분 · 네 사람의 하루' })),
+      h('div', { class: 'title__cta' }, start, h('p', { class: 'small muted', text: '약 25분 · 한 사람의 두 번의 삶' })),
       h('ol', { class: 'flow', 'aria-label': '하루는 이렇게 흘러가요' },
         FLOW.map(([name, desc]) => h('li', { class: 'flow__step' }, h('span', { class: 'flow__name', text: name }), h('span', { class: 'flow__desc', text: desc })))),
       h('div', { class: 'sr-ask', role: 'group', 'aria-labelledby': 'sr-question' },

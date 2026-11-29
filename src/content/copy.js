@@ -1,7 +1,7 @@
 // Game-wide copy. Chapter copy lives in chapters/*.js.
 export const COPY = {
-  title: '다시, 같은 하루',
-  subtitle: '누군가의 하루를 함께 겪고, 그 하루를 막던 문턱을 직접 고쳐 보세요.',
+  title: '다시, 같은 삶',
+  subtitle: '실제 통계로 뽑힌 누군가의 삶을 살아보고, 그 삶을 막던 문턱을 바꿔 다시 살아보세요.',
   disclaimer: '이 게임의 인물은 실제 통계와 공개된 당사자 경험을 참고해 만든 가상의 인물입니다.',
   srQuestion: '스크린리더를 쓰고 있나요?',
   prologue: {

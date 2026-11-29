@@ -10,6 +10,6 @@ test('shareCardAlt mentions pledge and helped count', () => {
 });
 
 test('shareText adds hashtag only when set', () => {
-  assert.equal(shareText({ pledgeText: 'A', campaign: { hashtag: '' } }), 'A — 다시, 같은 하루');
-  assert.equal(shareText({ pledgeText: 'A', campaign: { hashtag: '#문턱없는하루' } }), 'A — 다시, 같은 하루 #문턱없는하루');
+  assert.equal(shareText({ pledgeText: 'A', campaign: { hashtag: '' } }), 'A — 다시, 같은 삶');
+  assert.equal(shareText({ pledgeText: 'A', campaign: { hashtag: '#문턱없는하루' } }), 'A — 다시, 같은 삶 #문턱없는하루');
 });

@@ -6,6 +6,7 @@ import { createSpeech } from './engine/speech.js';
 import { createSfx } from './engine/sfx.js';
 import { applyUrlParams } from './engine/params.js';
 import { CONFIG } from './content/config.js';
+import { COPY } from './content/copy.js';
 import { titleScene } from './scenes/title.js';
 import { openSettings } from './scenes/settings.js';
 import { chapterScene, setArtProvider } from './scenes/chapter/runner.js';
@@ -34,6 +35,7 @@ function boot() {
       epilogue: epilogueScene,
     },
     services,
+    gameName: COPY.title,
   });
 
   const settingsButton = document.getElementById('open-settings');
