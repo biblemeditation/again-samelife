@@ -11,7 +11,7 @@ const OUT = path.join(ROOT, 'playtest-out');
 const args = process.argv.slice(2);
 const GAMES = Number(args[args.indexOf('--games') + 1] || 20) || 20;
 const SHOTS = args.includes('--shots');
-const STRATEGIES = ['random', 'first', 'last', 'curious', 'ff'];
+const STRATEGIES = ['random', 'first', 'last', 'curious', 'random'];
 const WHO = ['sight', 'hearing', 'mobility', 'develop'];
 const MATRIX = WHO.flatMap((who, w) => STRATEGIES.map((strategy, s) => ({ who, strategy, seed: 21 + s + 10 * w })));
 
@@ -54,8 +54,6 @@ async function playOne({ who, seed, strategy }, server, shots) {
         log.push({ life: lifeNo, phase, head, card, choices });
         if (choices.some((c) => c.locked)) await shot('locked');
         await shot(`event-l${lifeNo}`);
-        const ff = page.getByRole('button', { name: /빠르게/ });
-        if (strategy === 'ff' && lifeNo === 2 && (await ff.count())) { await click(ff); log.push({ life: lifeNo, picked: '(빠르게 넘기기)' }); continue; }
         const open = choices.map((c, idx) => ({ ...c, idx })).filter((c) => !c.locked);
         const pick = strategy === 'first' ? open[0] : strategy === 'last' ? open[open.length - 1] : open[Math.floor(rnd() * open.length)];
         // A locked choice is aria-disabled but still pressable (it explains why); Playwright needs force for that.

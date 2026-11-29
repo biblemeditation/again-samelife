@@ -7,8 +7,8 @@ import { LIFE } from './content/life/index.js';
 
 let current = null;
 
-export function startRun(seed, { who, onset } = {}) {
-  const profile = drawProfile(seed, LIFE.protagonists, { who, onset });
+export function startRun(seed, { who, onset, exclude } = {}) {
+  const profile = drawProfile(seed, LIFE.protagonists, { who, onset, exclude });
   const schedule = buildSchedule(profile, LIFE.events, seed);
   current = { seed, profile, schedule, ox: null, policies: [], lives: [], life: newLife(profile, schedule, DEFAULT_SOCIETY) };
   return current;

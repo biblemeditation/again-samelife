@@ -53,7 +53,7 @@ function oxPanel(run, person) {
 }
 
 export function drawScene(ctx) {
-  const { who, onset } = ctx.params;
+  const { who, onset, exclude } = ctx.params;
   ctx.setTitle(C.heading);
   const ids = PROTAGONISTS.map((p) => p.id);
   const max = Math.max(...REGISTRY.types.map((t) => t.percent));
@@ -73,7 +73,7 @@ export function drawScene(ctx) {
   const drawBtn = button(C.draw, () => {
     if (drawBtn.getAttribute('aria-disabled') === 'true') return;
     drawBtn.setAttribute('aria-disabled', 'true');
-    const run = startRun(ctx.store.progress.seed, { who, onset });
+    const run = startRun(ctx.store.progress.seed, { who, onset, exclude });
     ctx.store.advanceSeed(); // the next visit meets someone else (?seed= in the address still fixes the draw)
     const person = protagonistById(run.profile.typeId);
     const show = () => {
@@ -99,6 +99,7 @@ export function drawScene(ctx) {
     h('p', { class: 'eyebrow', text: C.eyebrow }),
     h('h2', { class: 'h2', text: C.heading }),
     h('p', { class: 'lead', text: C.note }),
+    exclude && protagonistById(exclude) ? h('p', { class: 'draw__note', text: C.exclude(protagonistById(exclude).label) }) : null,
     h('div', { class: 'panel stack' },
       h('h3', { class: 'h3', text: `법으로 정한 장애 유형 15가지 (${REGISTRY.year}년 등록 비율)` }),
       list,

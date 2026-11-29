@@ -6,6 +6,7 @@ import { POLICIES, POLICY_BUDGET } from '../../content/life/policies.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { DOMAINS, DOMAIN_LABELS, applyPolicies, policyCost } from '../../life/society.js';
 import { newLife } from '../../life/state.js';
+import { doorsOpenedBy, domainMet } from '../../life/endings.js';
 import { getRun } from '../../run.js';
 import { button } from '../../ui/widgets.js';
 
@@ -42,19 +43,25 @@ export function societyScene(ctx) {
   const groupEls = DOMAINS.map((d) => {
     const change = h('p', { class: 'policy-group__change' });
     const segs = Array.from({ length: 5 }, () => h('span', { class: 'society-meters__seg' }));
+    const met = domainMet(first, d, EVENTS);
     const list = h('ul', { class: 'policies', role: 'list' }, POLICIES.filter((p) => p.domain === d).map((p) => {
+      // Which of this person's closed doors this card alone would have opened in life 1.
+      const opens = doorsOpenedBy(p, first, EVENTS, base);
       const helps = h('div', { class: 'policy__helps small', hidden: true },
+        opens.length ? h('p', {}, h('strong', { text: `${C.wouldOpen}: ` }), opens.map((o) => `${EVENTS.find((e) => e.id === o.eventId)?.title ?? ''} · ${o.choiceLabel}`).join(', ')) : null,
         p.helps.length ? h('p', {}, h('strong', { text: `${C.helps}: ` }), p.helps.join(', ')) : null,
         h('p', { class: 'muted', text: p.feedback }));
       const btn = h('button', {
-        class: `policy${p.quality === 'partial' ? ' policy--partial' : ''}`, type: 'button', 'aria-pressed': 'false', 'data-cost': String(p.cost),
+        class: `policy${p.quality === 'partial' ? ' policy--partial' : ''}`, type: 'button', 'aria-pressed': 'false', 'data-cost': String(p.cost), 'data-opens': String(opens.length),
         on: { click: () => toggle(p) },
       },
       h('span', { class: 'policy__title', text: p.title }),
       h('span', { class: 'policy__desc', text: p.description }),
       h('span', { class: 'policy__meta' },
         h('span', { class: 'policy__cost', text: `${C.cost} ${p.cost}` }),
-        p.quality === 'partial' ? h('span', { class: 'policy__tag', text: C.partial }) : null));
+        p.quality === 'partial' ? h('span', { class: 'policy__tag', text: C.partial }) : null,
+        opens.length ? h('span', { class: 'policy__doors', text: C.opensChip(opens.length) }) : null,
+        met ? null : h('span', { class: 'policy__far', text: C.farChip })));
       cards[p.id] = { btn, helps, policy: p };
       return h('li', { class: 'policies__item' }, btn, helps);
     }));
