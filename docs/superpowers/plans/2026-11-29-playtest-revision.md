@@ -287,7 +287,7 @@ Files to touch: `src/scenes/title.js`, `src/scenes/prologue.js`, `src/scenes/lif
 | --- | --- |
 | Phase 0 플레이테스트 도구 | 완료 |
 | Phase 1 두 번째 삶과 마무리 | 완료 (클릭 121→99, 두 번째 삶 직접 결정 11.9개) |
-| Phase 2 선택의 무게와 엔딩 균형 | 승인 대기 |
+| Phase 2 선택의 무게와 엔딩 균형 | 완료 (쏠림 96%→28%, 포화 30%→12%, 대가 없는 순간 89%→22%) |
 | Phase 3 후천 장애 주인공 | 승인 대기 |
 | Phase 4 이야기 일관성과 나이 | 승인 대기 |
 | Phase 5 첫 5분과 다시 하고 싶은 마음 | 승인 대기 |
