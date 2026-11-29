@@ -8,17 +8,9 @@ export const LIFE_EVENTS = [
     c('play', '같이 모래성 쌓기', { relation: 1 }, '해 질 때까지 모래성을 쌓았어요. 첫 친구가 생겼어요.'),
     c('swing', '혼자 그네 타기', { health: 1 }, '그네를 높이 타며 바람을 느꼈어요.'),
   ]),
-  ev('life-child-pet', 'child', 'scene-home', '강아지가 왔어요', '집에 작은 강아지가 왔어요. 이름을 지어 줘야 해요.', [
-    c('walk', '매일 산책 담당하기', { health: 1, independence: 1 }, '매일 아침 강아지와 동네를 한 바퀴 돌았어요.'),
-    c('name', '가족과 이름 짓기', { relation: 1 }, '온 가족이 머리를 맞대 이름을 지었어요.'),
-  ]),
   ev('life-child-move', 'child', 'scene-home', '이사 가는 날', '새 동네로 이사를 가요.', [
     c('explore', '새 동네 탐험하기', { dream: 1 }, '골목마다 처음 보는 가게가 있었어요.'),
     c('letter', '예전 친구에게 편지 쓰기', { relation: 1 }, '삐뚤빼뚤한 글씨로 편지를 보냈어요.'),
-  ]),
-  ev('life-child-drawing', 'child', 'scene-school', '그림 그리기 대회', '동네 그림 그리기 대회가 열려요.', [
-    c('enter', '대회에 나가 보기', { dream: 1 }, '상은 못 받았지만, 그림 그리는 게 좋아졌어요.'),
-    c('gift', '가족 그림을 그려 선물하기', { relation: 1 }, '냉장고에 내 그림이 붙었어요.'),
   ]),
   // 학교
   ev('life-school-club', 'school', 'scene-school', '방과후 수업', '방과후 수업을 하나 골라야 해요.', [
