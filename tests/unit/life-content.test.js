@@ -188,12 +188,13 @@ test('arc scenes make no body or sense assumptions', async () => {
 test('arcs pass through society doors', async () => {
   const { ARCS } = await import('../../src/content/life/arcs.js');
   const gated = ARCS.filter((a) => a.steps.some((s) => Object.values(s.variants).some((ev) => ev.choices.some((c) => c.requires))));
-  assert.ok(gated.length >= 3, `${gated.length} arcs with a society door`);
+  assert.ok(gated.length >= 6, `${gated.length} arcs with a society door`);
 });
 
 test('arc counts by start stage', async () => {
   const { ARCS } = await import('../../src/content/life/arcs.js');
   const starts = {};
   for (const a of ARCS) starts[a.steps[0].stage] = (starts[a.steps[0].stage] ?? 0) + 1;
-  assert.deepEqual(starts, { child: 3, school: 4 });
+  assert.equal(ARCS.length, 20);
+  assert.deepEqual(starts, { child: 3, school: 4, teen: 4, young: 5, middle: 4 });
 });

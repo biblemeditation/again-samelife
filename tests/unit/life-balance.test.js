@@ -11,8 +11,9 @@ import { createRng } from '../../src/engine/rng.js';
 import { createBusStop, busStopStep, LOWFLOOR_BY_LEVEL } from '../../src/logic/busstop.js';
 import { settle } from '../../src/life/moments.js';
 import { DRIFT_RULES } from '../../src/content/life/drift.js';
+import { ARCS_BY_ID } from '../../src/content/life/arcs.js';
 
-const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES };
+const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES, arcsById: ARCS_BY_ID };
 
 const PICKS = {
   sight: ['info-sign', 'info-voice', 'work-assistant'],
