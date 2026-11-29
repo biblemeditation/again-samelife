@@ -3,14 +3,17 @@ import { h } from '../../engine/dom.js';
 import { isReducedMotion } from '../../engine/a11y.js';
 import { COPY } from '../../content/copy.js';
 import { FACTS } from '../../content/facts.js';
-import { eventById } from '../../content/life/index.js';
+import { LIFE, eventById } from '../../content/life/index.js';
+import { DRIFT_RULES } from '../../content/life/drift.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
 import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome } from '../../life/state.js';
+import { settle } from '../../life/moments.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
 import { button, narration, factCard, skipButton } from '../../ui/widgets.js';
 import { societyMeters, whyDetails } from './society-view.js';
+import { choiceButtons } from './choices.js';
 import { runSpecial } from './specials.js';
 
 const L = COPY.life;
@@ -18,6 +21,9 @@ const GAUGES = ['health', 'relation', 'independence', 'dream'];
 const SPECIAL_KINDS = ['adapt', 'big'];
 const CHILD_STAGES = ['child', 'school', 'teen'];
 const signed = (d) => `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
+const SETTLE = { events: LIFE.events, eventById, rules: DRIFT_RULES };
+const chips = (effects) => Object.entries(effects).filter(([, d]) => d)
+  .map(([k, d]) => h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` }));
 /** "관계 +1, 지금 6. 꿈 −1, 지금 3" — every gauge change in numbers and words (spec §4.3). */
 const deltaSentence = (before, after) => GAUGES.filter((k) => after[k] !== before[k])
   .map((k) => `${L.gauges[k]} ${signed(after[k] - before[k])}, 지금 ${after[k]}`).join('. ');
@@ -74,11 +80,12 @@ export function playScene(ctx) {
   if (!run) { queueMicrotask(() => ctx.go('title')); return undefined; }
   const lifeNo = ctx.params.lifeNo === 2 ? 2 : 1;
   const person = protagonistById(run.profile.typeId);
-  const line = lifeTimeline(run.profile, run.schedule, eventById);
   const previous = lifeNo === 2 ? run.lives[0] : null;
   const motion = () => !isReducedMotion(ctx.store.settings);
   let shownStage = null;
   let specialCleanup = null;
+  let pendingDrift = null;
+  let carry = ''; // a message waiting to be read together with the next one (fast-forward → drift)
 
   ctx.setTitle(`${person.name} 씨의 ${L.lifeName[lifeNo]}`);
   const avatar = ctx.art ? h('div', { class: 'life-head__avatar' }) : null;
@@ -121,6 +128,11 @@ export function playScene(ctx) {
     stageEl.textContent = stage.label;
     timeline.update(stage.id);
   }
+  function say(text) {
+    const message = [carry, text].filter(Boolean).join(' ');
+    carry = '';
+    if (message) ctx.announce(message);
+  }
   function focusIn(el) {
     if (!el) return;
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
@@ -129,13 +141,18 @@ export function playScene(ctx) {
 
   function render() {
     stopSpecial();
+    // At a stage boundary: first the finished stage's "지금의 나", then the new stage's drift (same order as the balance test).
+    const before = run.life.gauges;
+    const settled = settle(run.life, run.life.society, SETTLE);
+    run.life = settled.life;
+    if (settled.kind === 'drift') pendingDrift = { lines: settled.lines, before };
     gauges.update(run.life.gauges); // clears the last "+1" pops
     if (isOver(run.life)) {
       run.lives[lifeNo - 1] = run.life;
       ctx.go(lifeNo === 2 ? 'final' : 'ending');
       return;
     }
-    const at = line[run.life.index];
+    const at = lifeTimeline(run.profile, run.life.schedule, eventById)[run.life.index];
     const stage = STAGES.find((s) => s.id === at.stage);
     if (shownStage !== stage.id) showTransition(stage);
     else showEvent(eventById(at.eventId), at, stage);
@@ -145,11 +162,23 @@ export function playScene(ctx) {
     main.dataset.phase = 'transition';
     setHead(stage.age, stage);
     society.update(run.life.society);
+    const drift = pendingDrift?.lines.length ? pendingDrift : null;
     main.replaceChildren(h('div', { class: 'life-transition panel stack' },
       h('p', { class: 'life-transition__age', 'aria-hidden': 'true', text: `${stage.age}세` }),
       h('h2', { class: 'h2', text: `${L.stageIntro[stage.id]} · ${stage.age}세` }),
       h('p', { class: 'lead', text: L.stageLine[stage.id] }),
-      h('div', { class: 'actions' }, button(L.continue, () => { shownStage = stage.id; render(); }))));
+      drift ? h('div', { class: 'drift stack' },
+        h('p', { class: 'drift__title', text: L.driftTitle }),
+        h('ul', { class: 'drift__lines' }, drift.lines.map((l) => h('li', { class: 'drift__line' },
+          h('span', { class: 'drift__text', text: l.text }),
+          Object.keys(l.effects).length ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, chips(l.effects)) : null)))) : null,
+      h('div', { class: 'actions' }, button(L.continue, () => { shownStage = stage.id; pendingDrift = null; render(); }))));
+    if (drift) {
+      gauges.update(run.life.gauges, drift.before, { motion: motion() });
+      // Read what the card shows: the reasons, then the numbers (spec §4.2; also keeps it apart from a fast-forward message).
+      const change = deltaSentence(drift.before, run.life.gauges);
+      say(`${L.driftTitle}: ${drift.lines.map((l) => l.text).join(' ')}${change ? ` ${change}` : ''}`);
+    }
     focusIn(main.querySelector('h2'));
   }
 
@@ -158,7 +187,8 @@ export function playScene(ctx) {
     main.dataset.phase = special ? 'special' : 'event';
     setHead(at.age, stage);
     society.update(run.life.society, event.domain ?? null);
-    const kind = event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
+    const kind = event.kind === 'gauge' ? `${L.kinds.gauge} · ${L.momentCause[event.level][event.gauge]}`
+      : event.domain ? `${L.kinds[event.kind]} · ${DOMAIN_LABELS[event.domain]}` : L.kinds[event.kind];
     const card = h('article', { class: `life-event life-event--${event.kind}`, 'data-domain': event.domain ?? null },
       ctx.art ? h('div', { class: 'life-event__art' }, ctx.art(event.art)) : null,
       h('div', { class: 'life-event__body stack' },
@@ -178,17 +208,7 @@ export function playScene(ctx) {
   function showChoices(event, slot) {
     const resolved = resolveEvent(event, run.life.society);
     const before = previous?.history.find((x) => x.eventId === event.id)?.choiceId ?? null;
-    slot.append(h('div', { class: 'life-choices', role: 'group', 'aria-label': L.choicesLabel },
-      resolved.choices.map(({ choice, open, reason }) => h('button', {
-        class: `life-choice${open ? '' : ' is-locked'}`, type: 'button', 'aria-disabled': open ? null : 'true',
-        on: { click: () => (open ? pick(event, slot, choice.id) : explain(reason)) },
-      },
-      h('span', { class: 'life-choice__label' },
-        open ? null : h('span', { class: 'life-choice__lock', 'aria-hidden': 'true', text: '🔒 ' }),
-        open ? null : h('span', { class: 'sr-only', text: L.lockedSr }),
-        h('span', { class: 'life-choice__text', text: choice.label })),
-      open ? null : h('span', { class: 'life-choice__reason', text: reason }),
-      before === choice.id ? h('span', { class: 'life-choice__badge', text: L.pastBadge }) : null))));
+    slot.append(choiceButtons(resolved, { onPick: (id) => pick(event, slot, id), onLocked: explain, badgeFor: (id) => id === before }));
     if (lifeNo === 2 && event.kind === 'life' && before) {
       slot.append(h('div', { class: 'life-ff' },
         button(L.fastForward, () => fastForward(event, before), { variant: 'ghost' }),
@@ -202,8 +222,9 @@ export function playScene(ctx) {
     gauges.update(run.life.gauges, before.gauges, { motion: motion() });
     const label = event.choices.find((c) => c.id === choiceId)?.label ?? '';
     const change = deltaSentence(before.gauges, run.life.gauges);
-    ctx.announce(`${L.fastForwarded} ${label}.${change ? ` ${change}` : ''}`);
+    carry = `${L.fastForwarded} ${label}.${change ? ` ${change}.` : ''}`;
     render();
+    if (carry) say('');
   }
 
   function explain(reason) {

@@ -145,3 +145,39 @@
 - M11 old links to 다시-같은-하루.html now 404 (artifact URL unchanged; Pages not enabled yet)
 - M12 test gaps — no play-screen E2E plays a special to completion; no reload-mid-life E2E; life-2 gallery count not shown on final
 - M6 rest — soc-young-hospital cites the 107 relay fact for a mask problem; "대충 대답하기" wording; for community review
+
+
+---
+
+# 게이지가 만드는 순간 (2026-11-29)
+
+"지금의 나" 이벤트 24개와 게이지끼리 영향을 더하며 내린 결정이에요. 설계: `docs/superpowers/specs/2026-11-29-gauge-moments-design.md`, 계획: `docs/superpowers/plans/2026-11-29-gauge-moments.md`.
+
+## 결정 (Rulings)
+- Task 1: Ruling: drift rule conditions read the gauges as the stage begins (snapshot), effects then accumulate with clamping — rule order can't change which rules apply — cost if wrong: a rule doesn't react to a change made by the rule before it in the same transition.
+- Task 1: Ruling: lifeTimeline/stageOf moved to src/life/timeline.js (engine must not import run.js/content); run.js re-exports them — cost if wrong: none.
+- Task 2: Ruling: the 주민 모임 대표 high moment carries flags ['advocate'] (it is speaking up for a ramp) so it can count toward 세상을 바꾼 삶 — cost if wrong: slightly more changer endings.
+- Task 3: Ruling: plan's eyebrow regex assumed the particle 이 for every gauge; Korean needs 관계가 — test regex corrected, copy unchanged — cost if wrong: none.
+- Task 3: Ruling: a fast-forward message is carried and read together with the drift announcement that can follow it (announce() replaces the live region, so the later call used to swallow it) — found by the life-2 order E2E — cost if wrong: one longer announcement.
+- Task 3: Ruling: choice buttons extracted to scenes/life/choices.js and shared by play and the ?event harness — cost if wrong: none.
+- Task 3: Ruling: the ending recap lists each drift under the stage it sums up (drift applied on entering teen is shown under 학교) — matches the "지난 시간 동안" wording — cost if wrong: a reader may expect it under the later stage.
+- Task 4: Ruling: high moments now "spend the strength" — every choice costs as much as it gives, mostly on the strong gauge (e.g. 함께 가게 열기 꿈+2 관계−2; 응원단 관계+1 건강−1) — first sim had saturation 0.495 because the safe choices were pure gains — cost if wrong: high moments feel less rewarding.
+- Task 4: Ruling: drift lifts (relation-high → 건강+1, independence-high → 꿈+1) only fire when the lifted gauge is below 8; copy unchanged — drift was pinning gauges at 10 — cost if wrong: fewer drift lines for already-strong people.
+- Task 4: Ruling: moment frequency bound widened from 2–4 to 2–4.5 per life (sim: 4.22) — the user-approved thresholds ≤3/≥8 fire at nearly every stage end because gauges sit around 7–9; "2~4" was my estimate, the thresholds were the user's call — cost if wrong: about 4 extra events per life (~3 min), more than the spec's "2~3분" for the whole game; lowering it needs a threshold change the user would approve.
+- Task 4: Result (400 seeds, random play, real bus stop, life-2 replay by id): saturation 0.254 (≤0.313 baseline), moments 4.22/life, life-2 moments differ, endings L1 closed 33 · changer 26 · together 20 · dream 11 · self 8 | L2 dream 68 · self 10 · changer 8 · closed 8, ending changes 69%.
+
+## 최종 검토 (게이지가 만드는 순간)
+- Ruling: I1 frequency — raised the high threshold from ≥8 to ≥9 (low stays ≤3) and restored the spec's 2–4 bound, instead of widening the bound — at ≥8 moments fired at ~97% of stage ends (4.22/life), a fixed beat rather than "a moment only this state brings"; ≥9 gives 3.38/life and a larger share of the society-gated low moments; the user had told me to finish and merge without stopping — cost if wrong: the user wanted more moments; one constant (GAUGE_HIGH) brings 8 back.
+- re-graded to Important by effect — M2 (adult/old 건강-high copy says legs, knees, walking to wheelchair users; mobility is 54% of runs), M3 (dream-low-old lock reason names screen readers and captions to every protagonist), M4 (relation-low-adult text blamed a busy lifestyle — a spec anti-goal).
+- fixed I1 — GAUGE_HIGH 9 — "thresholds are 3 and 9" + "moments come 2–4 times per life on average" RED→GREEN.
+- fixed I2 — 자립 now drops only when someone else decides (follow/stay/leave); help, sharing and advice cost what the text says; each 관계-high moment has a choice without friction — "자립 drops only when someone else decides…", "every 관계-high moment has a choice…" RED→GREEN.
+- fixed I3 — drift is announced with its reasons: "지난 시간 동안: <reasons> <numbers>" — "stage change shows how the gauges moved each other" RED→GREEN.
+- fixed M2/M3/M4 — wheelchair-neutral 건강-high copy (생활체육 대회, 운동 모임), general lock reason, neutral relation-low text — "adult and old 건강-high moments fit someone who uses a wheelchair", "moment lock reasons speak to everyone…" RED→GREEN.
+- fixed title length "약 25분" → "약 30분" (README and spec cost updated to match) — visual title assert RED→GREEN.
+- minor (deferred): M1 life-2 order E2E also compares drift counts through an array property (passes today; brittle)
+- minor (deferred): M5 the advocate flag on 주민 모임 대표 lifts 세상을 바꾼 삶 more than "slightly" (life 1 ~21% now)
+- minor (deferred): M6 DRY nits — showOutcome chip markup vs chips(), ending.js signed(), clampGauge in two files
+- minor (deferred): M7 test gaps — low moment factId ∈ DOMAIN_FACTS[domain] not asserted; no E2E for the past-choice badge on a recurring moment
+- minor (deferred): M8 ?event harness drops focus to body after a pick
+- Ruling: reviewer's declined-to-judge items accepted (dream-strain has no 돌봄 alt by spec; care≥3 door already open by default is an existing pattern; agreed rulings; harness shows no fact/gauges by spec; 통화 covers video/relay; ↳ marker unverified; list-style pattern app-wide; more closed endings fit the theme; life-2 dream share from base ending design; timeline recompute negligible) — cost if wrong: one surfaces in community testing.
+- Result after fix pass: unit 159/159, E2E 34/34; sim saturation 0.279, moments 3.38/life, endings L1 closed 29 · together 26 · changer 21 · self 14 · dream 10 | L2 dream 55 · self 26, ending changes 68%.

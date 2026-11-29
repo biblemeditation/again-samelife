@@ -108,3 +108,62 @@ test('the school-trip lock reason fits teens who see, hear or learn differently'
   assert.ok(!trip.types.includes('mobility'));
   assert.doesNotMatch(trip.choices.find((c) => c.id === 'aide').locked, /갈 수 있는 곳이 아니/);
 });
+
+test('there are 24 gauge moments, one per gauge × level × band', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  const ids = ['health', 'relation', 'independence', 'dream'].flatMap((g) => ['low', 'high'].flatMap((l) => ['youth', 'adult', 'old'].map((b) => `gauge-${g}-${l}-${b}`)));
+  assert.equal(GAUGE_EVENTS.length, 24);
+  assert.deepEqual(new Set(GAUGE_EVENTS.map((e) => e.id)), new Set(ids));
+  for (const e of GAUGE_EVENTS) assert.ok(EVENTS.includes(e), `${e.id} is in EVENTS`);
+});
+
+test('low moments lean on society, high moments trade something', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  const trades = (fx) => Object.values(fx ?? {}).some((d) => d > 0) && Object.values(fx ?? {}).some((d) => d < 0);
+  for (const e of GAUGE_EVENTS) {
+    if (e.level === 'low') {
+      assert.ok(e.domain && e.factId, `${e.id} domain/fact`);
+      const gated = e.choices.filter((c) => c.requires);
+      assert.ok(gated.length >= 1, `${e.id} gated choice`);
+      for (const c of gated) assert.doesNotMatch(c.locked, /못해서|부족해서|탓/, `${e.id}.${c.id} lock reason`);
+      assert.doesNotMatch(e.text, /못해서|부족해서|탓|게을/, `${e.id} text`);
+    } else {
+      assert.ok(e.choices.some((c) => trades(c.effects) || trades(c.byLevel?.low?.effects) || trades(c.byLevel?.high?.effects)), `${e.id} trade`);
+    }
+  }
+});
+
+
+test('자립 drops only when someone else decides, never for asking, sharing or advising', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  // 자립 is self-determination with chosen help (스스로 선 삶: 필요한 도움은 골라 쓰며).
+  const othersDecide = new Set(['gauge-independence-low-youth.follow', 'gauge-independence-low-adult.stay', 'gauge-independence-low-old.leave']);
+  for (const e of GAUGE_EVENTS) for (const c of e.choices) {
+    const fx = [c.effects, c.byLevel?.low?.effects, c.byLevel?.high?.effects].filter(Boolean);
+    if (fx.some((f) => (f.independence ?? 0) < 0)) assert.ok(othersDecide.has(`${e.id}.${c.id}`), `${e.id}.${c.id} costs 자립`);
+  }
+});
+
+test('every 관계-high moment has a choice whose cost is not friction with people', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  for (const e of GAUGE_EVENTS.filter((x) => x.gauge === 'relation' && x.level === 'high')) {
+    assert.ok(e.choices.some((c) => (c.effects.relation ?? 0) >= 0), `${e.id}`);
+    assert.ok(e.choices.every((c) => !/다투|서운/.test(c.result)) || e.choices.some((c) => !/다투|서운/.test(c.result) && (c.effects.relation ?? 0) >= 0), `${e.id}`);
+  }
+});
+
+test('adult and old 건강-high moments fit someone who uses a wheelchair', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  for (const e of GAUGE_EVENTS.filter((x) => x.gauge === 'health' && x.level === 'high' && x.band !== 'youth')) {
+    const words = [e.title, e.text, ...e.choices.flatMap((c) => [c.label, c.result])].join(' ');
+    assert.doesNotMatch(words, /다리|무릎|걸어|걷기|걷는|달리|뛰/, e.id);
+  }
+});
+
+test('moment lock reasons speak to everyone, and low moments do not blame habits', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  for (const e of GAUGE_EVENTS) {
+    for (const c of e.choices.filter((x) => x.requires)) assert.doesNotMatch(c.locked, /화면 읽기|자막|수어|점자|휠체어/, `${e.id}.${c.id}`);
+    if (e.level === 'low') assert.doesNotMatch(e.text, /바쁘게 지내다|게을|탓/, e.id);
+  }
+});

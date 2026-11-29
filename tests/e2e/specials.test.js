@@ -137,3 +137,16 @@ test('adapt develop is shortened to two orders, big develop barrier', async () =
     await game.close();
   }
 });
+
+test('the harness opens a gauge moment', async () => {
+  const game = await openGame(server, '?event=gauge-health-low-adult&who=sight&seed=1&timers=off');
+  const { page } = game;
+  try {
+    assert.ok(await page.locator('.life-choice').count() >= 2);
+    await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
+    await page.waitForSelector('.single__outcome');
+    assert.deepEqual(await runAxe(page), []);
+  } finally {
+    await game.close();
+  }
+});

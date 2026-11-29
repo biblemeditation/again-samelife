@@ -125,14 +125,16 @@ test('gauge change is shown as text', async () => {
 /** Plays until an ending or the final screen. Returns the titles of the events met, in order. */
 async function playToEnd(page, { fastForward = false, onEvent } = {}) {
   const titles = [];
+  let drifts = 0;
   for (let i = 0; i < 160; i++) {
     if (await page.locator('.scene--ending, .scene--final').count()) break;
     const p = await phase(page);
+    if (p === 'transition') drifts += await page.locator('.drift__line').count();
     if (p === 'event' || p === 'special') {
-      titles.push((await page.textContent('.life-event h2')).trim());
+      if (!(await page.locator('.life-event--gauge').count())) titles.push((await page.textContent('.life-event h2')).trim());
       if (onEvent) await onEvent(p);
       const ff = page.getByRole('button', { name: '빠르게 넘기기' });
-      if (p === 'event' && (await page.locator('.life-event--society, .life-event--encounter').count())) assert.equal(await ff.count(), 0, 'no fast-forward on society or encounter events');
+      if (p === 'event' && (await page.locator('.life-event--society, .life-event--encounter, .life-event--gauge').count())) assert.equal(await ff.count(), 0, 'no fast-forward on society, encounter or gauge moments');
       if (fastForward && p === 'event' && (await page.locator('.life-event--life').count())) {
         const meters = () => page.$$eval('.gauge__bar', (els) => els.map((e) => e.getAttribute('aria-valuenow')).join(','));
         const before = await meters();
@@ -144,6 +146,7 @@ async function playToEnd(page, { fastForward = false, onEvent } = {}) {
     }
     await step(page);
   }
+  titles.drifts = drifts;
   return titles;
 }
 
@@ -202,7 +205,7 @@ test('full run: life 1 → society → life 2 → final', async () => {
   }
 });
 
-test('life 2 keeps the same event order', async () => {
+test('life 2 keeps the same seed events in order', async () => {
   const game = await openGame(server, '?who=hearing&onset=childhood-illness&seed=8&timers=off');
   const { page } = game;
   try {
@@ -362,6 +365,80 @@ test('leaving a special event stops its speech', async () => {
     const before = await page.evaluate(() => window.__cancels);
     await press(page, page.getByRole('button', { name: '이 장면 건너뛰기' }));
     assert.ok((await page.evaluate(() => window.__cancels)) > before, 'speech.cancel called when the special ends');
+  } finally {
+    await game.close();
+  }
+});
+
+test('a gauge moment names its cause', async () => {
+  const game = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    let found = false;
+    for (let i = 0; i < 120 && !found; i++) {
+      if ((await phase(page)) === 'event' && (await page.locator('.life-event--gauge').count())) { found = true; break; }
+      await step(page);
+    }
+    assert.ok(found, 'a 지금의 나 moment appears');
+    assert.match((await page.textContent('.life-event--gauge .eyebrow')).trim(), /^지금의 나 · (건강이|관계가|자립이|꿈이) (많이 낮아요|아주 (좋아요|높아요|커요))$/);
+    assert.deepEqual(await runAxe(page), []);
+    await press(page, page.locator('.life-choice:not([aria-disabled="true"])').first());
+    assert.equal(await phase(page), 'outcome');
+  } finally {
+    await game.close();
+  }
+});
+
+async function toDrift(page) {
+  for (let i = 0; i < 160; i++) {
+    if ((await phase(page)) === 'transition' && (await page.locator('.drift__line').count())) return true;
+    if (await page.locator('.scene--ending').count()) return false;
+    await step(page);
+  }
+  return false;
+}
+
+test('stage change shows how the gauges moved each other', async () => {
+  const game = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    assert.ok(await toDrift(page), 'a transition shows drift');
+    assert.match(await page.textContent('.drift'), /지난 시간 동안/);
+    for (const line of await page.locator('.drift__line').all()) {
+      assert.ok((await line.locator('.drift__text').textContent()).trim().length > 4);
+      for (const chip of await line.locator('.delta').allTextContents()) assert.match(chip.trim(), /^(건강|관계|자립|꿈) [+−]\d$/);
+    }
+    const firstText = (await page.locator('.drift__text').first().textContent()).trim();
+    await page.waitForFunction((t) => { const live = document.getElementById('live-polite').textContent; return live.includes('지난 시간 동안') && live.includes(t); }, firstText);
+    if (await page.locator('.drift .delta').count()) assert.match(await page.textContent('#live-polite'), /지금 \d+/);
+    assert.deepEqual(await runAxe(page), []);
+  } finally {
+    await game.close();
+  }
+  const small = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off', {
+    viewport: { width: 360, height: 740 },
+    initScript: () => localStorage.setItem('same-day/v2', JSON.stringify({ settings: { textSize: 'l' } })),
+  });
+  try {
+    await beginLife(small.page);
+    assert.ok(await toDrift(small.page));
+    assert.ok(await small.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no overflow on a drift card at 360px');
+  } finally {
+    await small.close();
+  }
+});
+
+test('ending recap shows how the gauges moved', async () => {
+  const game = await openGame(server, '?who=hearing&onset=congenital&seed=8&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    const met = await playToEnd(page);
+    await page.waitForSelector('.scene--ending');
+    assert.ok(met.drifts > 0, 'this life had drift');
+    assert.match(await page.textContent('.recap'), /지난 시간 동안/);
   } finally {
     await game.close();
   }
