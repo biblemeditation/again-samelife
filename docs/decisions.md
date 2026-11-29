@@ -181,3 +181,29 @@
 - minor (deferred): M8 ?event harness drops focus to body after a pick
 - Ruling: reviewer's declined-to-judge items accepted (dream-strain has no 돌봄 alt by spec; care≥3 door already open by default is an existing pattern; agreed rulings; harness shows no fact/gauges by spec; 통화 covers video/relay; ↳ marker unverified; list-style pattern app-wide; more closed endings fit the theme; life-2 dream share from base ending design; timeline recompute negligible) — cost if wrong: one surfaces in community testing.
 - Result after fix pass: unit 159/159, E2E 34/34; sim saturation 0.279, moments 3.38/life, endings L1 closed 29 · together 26 · changer 21 · self 14 · dream 10 | L2 dream 55 · self 26, ending changes 68%.
+
+
+---
+
+# 이야기 줄기 (2026-11-29)
+
+선택에 따라 갈라지는 이야기 줄기 20개를 더하며 내린 결정이에요. 설계: `docs/superpowers/specs/2026-11-29-story-arcs-design.md`, 계획: `docs/superpowers/plans/2026-11-29-story-arcs.md`.
+
+## 결정 (Rulings)
+- Task 1: Ruling: ARC_OVERFLOW = ARC_MAX_ACTIVE (2), not 1, and no "wait for the next stage" — a waiting school scene shown during 청소년 would carry its own stage and break the stage order on screen; with overflow 2 every due scene shows in its own stage — cost if wrong: a rare stage with no free life slot and two due scenes gets two extra events.
+- Task 1: Ruling: a standalone moment that gave its slot to an arc scene is free again and can take the place of a starter that has no room — keeps the stage's length — cost if wrong: that moment shows a little later in the stage.
+- Task 1: Ruling: settle runs the new stage's drift and arc placement in one call (kind 'drift' if drift ran, else 'arcs'); callers without arcsById skip arcs — cost if wrong: none.
+- Task 2: Ruling: society doors inside arcs use universal-design wording (통합 체육 수업, 맞춤 미술 도구, 유연 근무, 여러 형식의 책) rather than disability-only services, because a protagonist whose disability comes later meets these scenes before onset — cost if wrong: the link to disability services is less explicit in early arcs.
+- Task 2: Ruling: arc starters that overlap standalone themes were retitled (이야기 공책, 코딩 수업) instead of removing more standalone events than the plan lists — cost if wrong: none.
+- Task 2: Ruling: "사장님" trips the forbidden-term check (substring 장님); arc copy uses "주인" — cost if wrong: none.
+- Task 3: Ruling: the balance simulation now passes arcsById to settle (moved forward from Task 5) — without it arcs never continued in the sim and endings looked unreachable — cost if wrong: none.
+- Task 3: Ruling: arc society doors use universal wording again (학습 지원 센터, 업무 지원, 생활 지원 서비스, 누구나 이용하는 교통, 자막·쉬운 자료) for the same pre-onset reason as Task 2 — cost if wrong: less explicit link to disability services.
+- Task 4: Ruling: choice buttons carry data-path / data-end / data-domain (from the content) so tests can pick a different branch and find a gated choice's domain inside arc scenes, which have no scene-level domain — cost if wrong: three harmless attributes in the DOM.
+- Task 4: Ruling: the existing "same choice can open in life 2" E2E now reads the domain from the locked choice, not the scene — arc scenes made the scene-level domain unreliable — cost if wrong: none.
+- Task 5: Ruling: arc starters are offered before standalone moments when a stage's '삶의 순간' slots are filled — lifts arcs per life from 1.48 to ~2 — cost if wrong: standalone moments appear less often.
+- Task 5: Ruling: 청년 gets one more regular event (STAGE_TARGET young 4 → 5) — young-adult arcs (사랑, 첫 직장, 독립, 여행, 텃밭) were offered in only 0.3–2% of games because 청년 had one life slot that earlier arcs took; now 7–11% each; life length 24.0 events (≤ 25.2) — cost if wrong: about one more event per life.
+- Task 5: Ruling: arcs-per-life bound set to 1.8–5 plus "every arc is met in some life", not 3–5 — with ~10 '삶의 순간' slots and arcs of 3–4 scenes a life holds about two arcs; 3+ needed +6 events per life and broke saturation (tested: 3 open arcs, keep-starters) — cost if wrong: a single life tells two stories, variety comes across games.
+- Task 5: Ruling: arc effects retuned — choices with two free gains keep one, non-starting choices are neutral, "two gains + 건강 −1" trades become one gain (net per arc choice +0.9 → ~+0.6); no result text claims tiredness without a 건강 cost (checked) — saturation 0.273 — cost if wrong: arc choices feel slightly less rewarding.
+- Task 5: Ruling: 단단한 일상 is checked before 함께 지은 삶 — it was never reached (0/800) because earlier endings caught every eligible life — cost if wrong: a few lives with strong relations read 단단한 일상 instead of 함께 지은 삶.
+- Task 5: Ruling: fixed the deferred brittle E2E (life-2 order test compared drift counts via an array property) because the new balance made it fail; drifts is now non-enumerable — cost if wrong: none.
+- Task 5: Result (400 seeds): saturation 0.273, moments 3.2/life, arcs 2.07/life (all 20 met), ended 100% of finished, overlap < 0.48, events 24.0/life; endings L1 changer 37 · closed 29 · together 15 · self 13 · steady 6 | L2 dream 37 · self 30 · changer 22, ending changes 65%.
