@@ -79,7 +79,11 @@
 npm install
 npm test            # 단위 테스트 + 빌드 + 브라우저 테스트(Playwright)
 npm run build       # dist/same-day.html(단일 파일), dist/same-day.artifact.html(claude.ai용)
+npm run playstats   # 시뮬레이션 1,500명: 주인공별 엔딩·잠긴 선택, 두 번째 삶에서 달라진 사건, 전략별 쏠림 (3초)
+npm run playtest    # 브라우저로 20판(주인공 4명 × 선택 방식 5가지)을 끝까지 플레이하고 화면 글을 기록 (-- --games 4 --shots)
 ```
+
+플레이테스트 결과는 `playtest-out/`(저장소에 올리지 않음)에 남아요. `games/*.txt`는 화면에 나온 글과 고른 선택을 순서대로 적은 기록이고, `summary.txt`는 판마다 클릭 수·엔딩을 한 줄로 모은 요약이에요. 수정 계획과 기준 숫자는 `docs/superpowers/plans/2026-11-29-playtest-revision.md`에 있어요.
 
 구조: `src/life`(인생 엔진: 일정, 상태, 사회, 엔딩, 지금의 나와 게이지 영향, 이야기 줄기), `src/run.js`(이번 판의 진행), `src/engine`(장면 전환·저장·접근성), `src/logic`(키오스크·대기실·정류장 순수 로직), `src/content`(문구와 데이터), `src/scenes/life`(뽑기·인생·엔딩·사회 바꾸기·마지막 화면), `src/scenes/chapter`(큰 하루와 나만의 방법에 다시 쓰는 미니게임), `src/ui`(공통 부품, 일러스트).
 
