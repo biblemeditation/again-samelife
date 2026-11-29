@@ -9,7 +9,8 @@ import { CHAPTERS } from '../../src/content/chapters/index.js';
 
 const REQUIRED_FACTS = ['who-1in6', 'kr-registered', 'kr-types', 'kr-new-hearing', 'kr-acquired', 'braille-literacy',
   'blind-share', 'lowfloor-bus', 'mobility-impaired', 'kiosk-law', 'ksl-law', 'relay-107', 'simulation-research',
-  'easy-read', 'registered-vs-who'];
+  'easy-read', 'registered-vs-who', 'kr-employment', 'kr-quota', 'kr-special-ed', 'kr-placement', 'kr-living',
+  'kr-income', 'kr-transit-discrimination', 'who-early-death'];
 
 test('facts include every required id', () => {
   assert.deepEqual(Object.keys(FACTS).sort(), [...REQUIRED_FACTS].sort());
