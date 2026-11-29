@@ -9,6 +9,7 @@ export function choiceButtons(resolved, { onPick, onLocked, badgeFor = () => fal
   return h('div', { class: 'life-choices', role: 'group', 'aria-label': L.choicesLabel },
     resolved.choices.map(({ choice, open, reason }) => h('button', {
       class: `life-choice${open ? '' : ' is-locked'}`, type: 'button', 'aria-disabled': open ? null : 'true',
+      'data-path': choice.path ?? null, 'data-end': choice.end ? 'true' : null, 'data-domain': choice.requires?.domain ?? null,
       on: { click: () => (open ? onPick(choice.id) : onLocked(reason)) },
     },
     h('span', { class: 'life-choice__label' },

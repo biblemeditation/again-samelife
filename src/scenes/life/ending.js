@@ -7,6 +7,8 @@ import { ENDINGS } from '../../content/life/endings.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { endingFor, closedDoors, openDoors } from '../../life/endings.js';
+import { arcStories } from '../../life/arcs.js';
+import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { getRun, lifeTimeline } from '../../run.js';
 import { button, factCard } from '../../ui/widgets.js';
 
@@ -42,6 +44,14 @@ function doorList(doors, empty, withReason) {
     h('span', { class: 'doors__event small muted', text: eventById(d.eventId)?.title ?? '' }),
     h('span', { class: 'doors__label', text: d.choiceLabel }),
     withReason ? h('span', { class: 'doors__reason small', text: d.reason }) : null)));
+}
+
+/** The story arcs this life met, with how each ended (or that it goes on). */
+export function storyList(life) {
+  const stories = arcStories(life, ARCS_BY_ID);
+  if (!stories.length) return h('p', { class: 'muted', text: C.noStories });
+  return h('ul', { class: 'stories' }, stories.map((s) => h('li', { class: 'stories__item' },
+    h('strong', { text: s.title }), s.ending ? `: ${s.ending}` : ` · ${C.continuing}`)));
 }
 
 function oxReveal(run, person) {
@@ -102,6 +112,9 @@ export function endingScene(ctx) {
             shifts.map((sh) => h('li', { class: 'recap__shift' }, h('span', { class: 'muted', text: `${COPY.life.driftTitle} · ` }), sh.text,
               Object.keys(sh.effects).length ? ` (${Object.entries(sh.effects).map(([g, d]) => `${COPY.life.gauges[g]} ${d > 0 ? '+' : '−'}${Math.abs(d)}`).join(', ')})` : ''))))))),
       h('div', { class: 'stack' },
+        h('section', { class: 'panel stack', 'aria-labelledby': 'stories-title' },
+          h('h3', { id: 'stories-title', class: 'h3', text: C.stories }),
+          storyList(life)),
         h('section', { class: 'panel stack', 'aria-labelledby': 'gauges-title' },
           h('h3', { id: 'gauges-title', class: 'h3', text: C.gauges }),
           gaugeList(life.gauges)),

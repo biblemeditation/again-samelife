@@ -40,6 +40,10 @@ export const COPY = {
       high: { health: '건강이 아주 좋아요', relation: '관계가 아주 좋아요', independence: '자립이 아주 높아요', dream: '꿈이 아주 커요' },
     },
     driftTitle: '지난 시간 동안',
+    arcEyebrow: (title, step, of) => `이야기 · ${title} (${step}/${of})`,
+    arcNextStage: { school: '학교에 들어가면', teen: '청소년이 되면', young: '청년이 되면', middle: '중년이 되면', old: '노년이 되면' },
+    arcNext: (title, when) => `${title} 이야기는 ${when} 이어져요.`,
+    arcEnd: (title, ending) => `${title}: ${ending}`,
     stageIntro: { child: '세상에 태어났어요', school: '학교에 들어갔어요', teen: '청소년이 됐어요', young: '청년이 됐어요', middle: '중년이 됐어요', old: '노년이 됐어요' },
     stageLine: {
       child: '가족의 품에서 세상을 하나씩 배워요.',
@@ -86,6 +90,9 @@ export const COPY = {
     unseen: '아직 만나지 못한 엔딩',
     outcomeWord: { success: '해냈어요', fail: '막혔어요', skip: '넘겼어요' },
     toSociety: '사회 바꾸기',
+    stories: '내 삶의 이야기들',
+    continuing: '이야기는 계속돼요',
+    noStories: '이번 삶에서 시작한 이야기 줄기는 없었어요.',
   },
   society: {
     eyebrow: '사회 바꾸기',
