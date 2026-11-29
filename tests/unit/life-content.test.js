@@ -108,3 +108,27 @@ test('the school-trip lock reason fits teens who see, hear or learn differently'
   assert.ok(!trip.types.includes('mobility'));
   assert.doesNotMatch(trip.choices.find((c) => c.id === 'aide').locked, /갈 수 있는 곳이 아니/);
 });
+
+test('there are 24 gauge moments, one per gauge × level × band', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  const ids = ['health', 'relation', 'independence', 'dream'].flatMap((g) => ['low', 'high'].flatMap((l) => ['youth', 'adult', 'old'].map((b) => `gauge-${g}-${l}-${b}`)));
+  assert.equal(GAUGE_EVENTS.length, 24);
+  assert.deepEqual(new Set(GAUGE_EVENTS.map((e) => e.id)), new Set(ids));
+  for (const e of GAUGE_EVENTS) assert.ok(EVENTS.includes(e), `${e.id} is in EVENTS`);
+});
+
+test('low moments lean on society, high moments trade something', async () => {
+  const { GAUGE_EVENTS } = await import('../../src/content/life/events-gauge.js');
+  const trades = (fx) => Object.values(fx ?? {}).some((d) => d > 0) && Object.values(fx ?? {}).some((d) => d < 0);
+  for (const e of GAUGE_EVENTS) {
+    if (e.level === 'low') {
+      assert.ok(e.domain && e.factId, `${e.id} domain/fact`);
+      const gated = e.choices.filter((c) => c.requires);
+      assert.ok(gated.length >= 1, `${e.id} gated choice`);
+      for (const c of gated) assert.doesNotMatch(c.locked, /못해서|부족해서|탓/, `${e.id}.${c.id} lock reason`);
+      assert.doesNotMatch(e.text, /못해서|부족해서|탓|게을/, `${e.id} text`);
+    } else {
+      assert.ok(e.choices.some((c) => trades(c.effects) || trades(c.byLevel?.low?.effects) || trades(c.byLevel?.high?.effects)), `${e.id} trade`);
+    }
+  }
+});
