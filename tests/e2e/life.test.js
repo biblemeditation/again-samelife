@@ -115,6 +115,8 @@ test('gauge change is shown as text', async () => {
     await page.waitForFunction((n) => /지금 \d+/.test(document.getElementById('live-polite').textContent) && document.getElementById('live-polite').textContent.includes(n), name);
     const meter = page.getByRole('meter', { name, exact: true });
     assert.match(await meter.getAttribute('aria-valuetext'), /^10 중 \d+$/);
+    await press(page, page.locator('.life-main').getByRole('button', { name: '계속' }));
+    assert.deepEqual(await page.$$eval('.gauge__pop', (els) => els.map((e) => e.textContent).filter(Boolean)), [], 'old +1 pops are cleared');
   } finally {
     await game.close();
   }
@@ -170,7 +172,11 @@ test('full run: life 1 → society → life 2 → final', async () => {
     await press(page, page.getByRole('button', { name: '사회 바꾸기' }));
     await page.waitForSelector('.scene--society');
     assert.match(await page.textContent('.budget'), /남은 예산 5/);
+    await press(page, page.getByRole('button', { name: '직원 호출 벨' }));
+    await page.waitForFunction(() => document.getElementById('live-polite').textContent.includes('정보 단계는 그대로예요'));
+    await press(page, page.getByRole('button', { name: '직원 호출 벨' }));
     await press(page, page.getByRole('button', { name: '수어통역·쉬운 정보' }));
+    await page.waitForFunction(() => document.getElementById('live-polite').textContent.includes('정보 2 → 4'));
     await press(page, page.getByRole('button', { name: '근로지원인 확대' }));
     assert.match(await page.textContent('.budget'), /남은 예산 1/);
     assert.equal(await page.getByRole('button', { name: '저상버스 100%' }).getAttribute('aria-disabled'), 'true');
@@ -309,6 +315,53 @@ test('the next visit draws a new life: the stored seed moves on once a person is
     const again = await page.evaluate(() => JSON.parse(localStorage.getItem('same-day/v2')).progress.seed);
     assert.notEqual(again, stored, 'each draw moves the seed on');
     assert.ok(first.length > 0);
+  } finally {
+    await game.close();
+  }
+});
+
+test('skipping a big event in a closed society still costs what the barrier costs, and shows the fact', async () => {
+  const game = await openGame(server, '?who=sight&onset=disease&seed=3&timers=off');
+  const { page } = game;
+  try {
+    await beginLife(page);
+    let checked = false;
+    for (let i = 0; i < 80 && !checked; i++) {
+      if ((await phase(page)) === 'special' && (await page.locator('.life-event--big').count())) {
+        await press(page, page.getByRole('button', { name: '이 장면 건너뛰기' }));
+        assert.match(await page.textContent('.life-outcome'), /한참/);
+        assert.ok(await page.locator('.life-outcome .delta--down').count() > 0);
+        assert.equal(await page.locator('.life-outcome .fact').count(), 1);
+        checked = true;
+        break;
+      }
+      await step(page);
+    }
+    assert.ok(checked, 'reached the big event');
+  } finally {
+    await game.close();
+  }
+});
+
+test('leaving a special event stops its speech', async () => {
+  const game = await openGame(server, '?who=sight&onset=congenital&seed=3&timers=off', {
+    initScript: () => {
+      window.__cancels = 0;
+      const synth = window.speechSynthesis;
+      if (synth) { const orig = synth.cancel.bind(synth); synth.cancel = () => { window.__cancels += 1; return orig(); }; }
+    },
+  });
+  const { page } = game;
+  try {
+    await beginLife(page);
+    for (let i = 0; i < 20; i++) {
+      if ((await phase(page)) === 'special') break;
+      await step(page);
+    }
+    assert.equal(await phase(page), 'special');
+    const before = await page.evaluate(() => window.__cancels);
+    await press(page, page.getByRole('button', { name: '이 장면 건너뛰기' }));
+    assert.ok((await page.evaluate(() => window.__cancels)) > before, 'speech.cancel called when the special ends');
   } finally {
     await game.close();
   }

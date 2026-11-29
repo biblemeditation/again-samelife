@@ -7,7 +7,7 @@ import { eventById } from '../../content/life/index.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
-import { isOver, resolveEvent, applyChoice, applySpecialResult } from '../../life/state.js';
+import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome } from '../../life/state.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
 import { button, narration, factCard, skipButton } from '../../ui/widgets.js';
 import { societyMeters, whyDetails } from './society-view.js';
@@ -109,6 +109,7 @@ export function playScene(ctx) {
   gauges.update(run.life.gauges);
 
   function stopSpecial() {
+    ctx.speech?.cancel();
     if (!specialCleanup) return;
     try { specialCleanup(); } catch (err) { console.error(err); }
     specialCleanup = null;
@@ -128,6 +129,7 @@ export function playScene(ctx) {
 
   function render() {
     stopSpecial();
+    gauges.update(run.life.gauges); // clears the last "+1" pops
     if (isOver(run.life)) {
       run.lives[lifeNo - 1] = run.life;
       ctx.go(lifeNo === 2 ? 'final' : 'ending');
@@ -163,8 +165,8 @@ export function playScene(ctx) {
         h('p', { class: 'eyebrow', text: kind }),
         h('h2', { class: 'h2', text: event.title }),
         event.speaker === 'self'
-          ? narration([event.text], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(portraitKey(run.profile, stage.id, at.age)) })
-          : h('p', { class: 'lead', text: event.text }),
+          ? narration([eventText(event, run.life.society)], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(portraitKey(run.profile, stage.id, at.age)) })
+          : h('p', { class: 'lead', text: eventText(event, run.life.society) }),
         event.kind === 'adapt' && CHILD_STAGES.includes(stage.id) ? h('p', { class: 'life-event__note small', text: L.adaptLater(person.name) }) : null));
     const slot = h('div', { class: 'life-slot stack' });
     main.replaceChildren(card, slot);
@@ -218,33 +220,33 @@ export function playScene(ctx) {
 
   function startSpecial(event, slot) {
     let settled = false;
-    const finish = (outcome) => {
+    const finish = (outcome, skipped = false) => {
       if (settled) return;
       settled = true;
       const before = run.life;
       run.life = applySpecialResult(run.life, outcome, eventById);
       stopSpecial();
-      showOutcome(event, slot, before);
+      showOutcome(event, slot, before, { skipped });
     };
     const box = h('div', { class: 'life-special stack' });
-    slot.append(skipButton(() => finish('skip')), box);
+    slot.append(skipButton(() => finish(skipOutcome(event, run.life.society), true)), box);
     specialCleanup = runSpecial(event.kind, run.profile.typeId, box, ctx, { profile: run.profile, society: run.life.society, onDone: finish }) ?? null;
   }
 
-  function showOutcome(event, slot, before) {
+  function showOutcome(event, slot, before, { skipped = false } = {}) {
     main.dataset.phase = 'outcome';
     const after = run.life;
     const entry = after.history[after.history.length - 1];
     const deltas = GAUGES.map((k) => ({ k, d: after.gauges[k] - before.gauges[k] })).filter((x) => x.d !== 0);
     const fact = event.factId ? FACTS[event.factId] : null;
-    const result = h('p', { class: 'life-outcome__result', text: entry.result || L.skipped });
+    const result = h('p', { class: 'life-outcome__result', text: [skipped ? L.skipped : '', entry.result].filter(Boolean).join(' ') || L.skipped });
     slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
       result,
       deltas.length
         ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, deltas.map(({ k, d }) =>
           h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` })))
         : h('p', { class: 'small muted', text: L.noChange }),
-      fact && entry.choiceId !== 'special:skip' ? factCard(fact) : null,
+      fact ? factCard(fact) : null,
       h('div', { class: 'actions' }, button(L.continue, render))));
     gauges.update(after.gauges, before.gauges, { motion: motion() });
     if (deltas.length) ctx.announce(deltaSentence(before.gauges, after.gauges));

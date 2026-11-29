@@ -5,7 +5,8 @@ import { shareCardAlt, shareText } from '../../src/ui/share-card.js';
 test('shareCardAlt mentions pledge and helped count', () => {
   const alt = shareCardAlt({ pledgeText: '영상에 자막 달기', changes: ['음성 안내'], helpedCount: 7 });
   assert.match(alt, /영상에 자막 달기/);
-  assert.match(alt, /7명/);
+  assert.match(alt, /함께 좋아지는 사람들 7가지/);
+  assert.doesNotMatch(alt, /7명/);
   assert.match(alt, /1가지/);
 });
 

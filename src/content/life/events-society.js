@@ -61,7 +61,7 @@ export const SOCIETY_EVENTS = [
   ev('soc-teen-trip', 'teen', EARLY, 'mobility', 'kr-transit-discrimination', 'scene-street', '수학여행 안내문',
     '"안전 문제로 보호자 동행이 필요합니다." 나에게만 온 안내문이에요.', [
       open('guardian', '보호자와 함께 가기', { independence: -1 }, '친구들과 다른 방을 썼어요. 반쪽짜리 여행이었어요.'),
-      lock('aide', '학교 지원 인력과 함께 가기', 'mobility', 3, '버스와 숙소가 갈 수 있는 곳이 아니래요', { relation: 1, independence: 1 }, '지원 선생님과 함께, 친구들과 같은 버스를 탔어요.'),
+      lock('aide', '학교 지원 인력과 함께 가기', 'mobility', 3, '여행길을 함께할 이동 지원이 마련되지 않았대요', { relation: 1, independence: 1 }, '지원 선생님과 함께, 친구들과 같은 버스를 탔어요.'),
       lv('skip', '가지 않기',
         [{ relation: -1 }, '친구들의 여행 사진을 보며 혼자 하루를 보냈어요.'],
         [{ relation: -1, independence: 1 }, '가지 않기로 직접 정했어요. 대신 친구들과 다른 날 놀러 갔어요.']),
@@ -114,7 +114,7 @@ export const SOCIETY_EVENTS = [
         [{ independence: 1 }, '바로 뒤에 저상버스가 왔어요.']),
       open('taxi', '택시 타기', { independence: 1, health: -1 }, '제시간에 도착했지만, 한 달 교통비가 걱정됐어요.'),
       open('complain', '버스 회사에 민원 넣기', { relation: 1 }, '답장을 받았어요. 바뀌는 건 더뎠지만, 기록이 남았어요.', ['advocate']),
-    ]),
+    ], { textHigh: '출근길 정류장. 들어오는 버스가 하필 오래된 버스예요. 바닥이 높고 경사판이 없어요. 요즘은 거의 없는 일이에요.' }),
   ev('soc-young-app', 'young', ['sight'], 'info', 'kiosk-law', 'scene-cafe', '읽히지 않는 앱',
     '배달 앱이 새로 바뀌었는데, 버튼 이름이 "버튼"으로만 읽혀요.', [
       lv('try', '이리저리 눌러 보기',

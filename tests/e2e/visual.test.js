@@ -13,6 +13,7 @@ test('title hero art is decorative', async () => {
   const game = await openGame(server);
   try {
     assert.equal(await game.page.locator('.title__hero svg[aria-hidden="true"]').count(), 1);
+    assert.equal(await game.page.locator('[aria-label*="하루"]').count(), 0, 'no day-game wording on the title');
     await game.page.screenshot({ path: path.join(SHOTS, 'title-desktop.png'), fullPage: true });
   } finally {
     await game.close();

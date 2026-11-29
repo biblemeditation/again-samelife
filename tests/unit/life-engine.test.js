@@ -182,3 +182,22 @@ test('newLife copies inputs and starts at index 0', () => {
   assert.deepEqual(l.gauges, p.start);
   assert.equal(currentEvent(newLife(p, [], soc), eventById), null);
 });
+
+
+test('skipping a special keeps the outcome society decides: adapt still teaches, a big event follows the domain', async () => {
+  const { skipOutcome } = await import('../../src/life/state.js');
+  const soc = (info, mobility) => ({ education: 3, work: 2, mobility, info, care: 3 });
+  assert.equal(skipOutcome({ kind: 'adapt' }, soc(2, 2)), 'success');
+  assert.equal(skipOutcome({ kind: 'big', special: 'kiosk', domain: 'info' }, soc(2, 2)), 'fail');
+  assert.equal(skipOutcome({ kind: 'big', special: 'kiosk', domain: 'info' }, soc(4, 2)), 'success');
+  assert.equal(skipOutcome({ kind: 'big', special: 'busstop', domain: 'mobility' }, soc(2, 2)), 'fail');
+  assert.equal(skipOutcome({ kind: 'big', special: 'busstop', domain: 'mobility' }, soc(2, 4)), 'success');
+});
+
+test('eventText uses the open-society wording when the area is open', async () => {
+  const { eventText } = await import('../../src/life/state.js');
+  const ev = { domain: 'mobility', text: '계단 버스예요.', textHigh: '저상버스가 와요.' };
+  assert.equal(eventText(ev, { mobility: 2 }), '계단 버스예요.');
+  assert.equal(eventText(ev, { mobility: 4 }), '저상버스가 와요.');
+  assert.equal(eventText({ text: 'a' }, { mobility: 5 }), 'a');
+});

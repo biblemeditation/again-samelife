@@ -97,11 +97,14 @@ export function societyScene(ctx) {
       return;
     }
     if (policy.cost > remaining()) { ctx.sfx?.play('buzz'); ctx.announce(C.overBudget); return; }
+    const before = applyPolicies(base, picks, POLICIES)[policy.domain];
     picks = [...picks, policy.id];
     ctx.sfx?.play('tap');
     update();
+    const after = applyPolicies(base, picks, POLICIES)[policy.domain];
+    const level = after !== before ? `${DOMAIN_LABELS[policy.domain]} ${before} → ${after}.` : `${DOMAIN_LABELS[policy.domain]} ${C.levelSame}`;
     const who = policy.helps.length ? ` ${C.helps}: ${policy.helps.join(', ')}.` : '';
-    ctx.announce(`${policy.title} ${C.picked} ${C.budget} ${remaining()}.${who}`);
+    ctx.announce(`${policy.title} ${C.picked} ${level} ${C.budget} ${remaining()}.${who}`);
   }
   function start() {
     run.policies = [...picks];

@@ -5,7 +5,7 @@ const W = 1080;
 const H = 1350;
 
 export function shareCardAlt({ pledgeText, changes, helpedCount }) {
-  return `${COPY.title} 다짐 카드. 나의 다짐: “${pledgeText}”. 내가 바꾼 것 ${changes.length}가지, 함께 좋아진 사람 ${helpedCount}명.`;
+  return `${COPY.title} 다짐 카드. 나의 다짐: “${pledgeText}”. 내가 바꾼 것 ${changes.length}가지, 함께 좋아지는 사람들 ${helpedCount}가지.`;
 }
 
 export function shareText({ pledgeText, campaign }) {
@@ -56,7 +56,7 @@ export function drawShareCard(canvas, { pledgeText, changes, helpedCount, campai
   ctx.fillRect(72, y, W - 144, 4);
   y += 40;
   ctx.font = "500 38px 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif";
-  ctx.fillText(`내가 바꾼 문턱 ${changes.length}가지 · 함께 좋아진 사람 ${helpedCount}명`, 72, y);
+  ctx.fillText(`내가 바꾼 문턱 ${changes.length}가지 · 함께 좋아지는 사람들 ${helpedCount}가지`, 72, y);
   y += 70;
   ctx.font = "400 34px 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif";
   for (const change of changes.slice(0, 3)) { ctx.fillText(`· ${change}`, 72, y); y += 52; }

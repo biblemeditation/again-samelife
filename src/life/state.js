@@ -46,3 +46,16 @@ export function applySpecialResult(life, outcome, eventById) {
   const b = event.domain ? band(life.society[event.domain], event.highAt) : 'low';
   return advance(life, { eventId: event.id, kind: event.kind, choiceId: `special:${outcome}`, band: b, effects, locked: [], opened: [], result: o.result ?? '' }, effects);
 }
+
+/** The event text for this society: an open area can have its own wording (event.textHigh). */
+export function eventText(event, society) {
+  return event.textHigh && event.domain && band(society[event.domain], event.highAt) === 'high' ? event.textHigh : event.text;
+}
+
+/** Skipping a special shows nothing but keeps what would happen: the person still learns their way,
+ *  and a big event goes the way society decides (info/mobility level 4 or more opens it). */
+export function skipOutcome(event, society) {
+  if (event.kind !== 'big') return 'success';
+  const level = event.special === 'busstop' ? society.mobility : society.info;
+  return level >= 4 ? 'success' : 'fail';
+}

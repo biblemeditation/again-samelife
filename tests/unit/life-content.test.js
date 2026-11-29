@@ -96,3 +96,15 @@ test('every protagonist schedule over 200 seeds meets targets', () => {
     }
   }
 });
+
+
+test('the bus event does not claim step buses in a society that replaced them', () => {
+  const bus = EVENTS.find((e) => e.id === 'soc-young-bus');
+  assert.ok(bus.textHigh && !/계단 버스/.test(bus.textHigh));
+});
+
+test('the school-trip lock reason fits teens who see, hear or learn differently', () => {
+  const trip = EVENTS.find((e) => e.id === 'soc-teen-trip');
+  assert.ok(!trip.types.includes('mobility'));
+  assert.doesNotMatch(trip.choices.find((c) => c.id === 'aide').locked, /갈 수 있는 곳이 아니/);
+});

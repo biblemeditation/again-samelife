@@ -6,6 +6,7 @@ import { drawProfile } from '../../life/schedule.js';
 import { DEFAULT_SOCIETY, DOMAINS } from '../../life/society.js';
 import { button } from '../../ui/widgets.js';
 import { runSpecial } from './specials.js';
+import { eventText } from '../../life/state.js';
 
 /** ?society=open: every domain at its highest level, to preview the changed world. */
 const OPEN_SOCIETY = Object.fromEntries(DOMAINS.map((d) => [d, 5]));
@@ -19,7 +20,7 @@ export function singleEventScene(ctx) {
   ctx.setTitle(event.title);
   const stage = h('div', { class: 'stack-lg' });
   const section = h('section', { class: 'scene scene--single' },
-    h('h2', { class: 'h2', text: event.title }), h('p', { class: 'lead', text: event.text }), stage);
+    h('h2', { class: 'h2', text: event.title }), h('p', { class: 'lead', text: eventText(event, society) }), stage);
   ctx.root.append(section);
   const done = (outcome) => {
     const o = event.outcomes?.[outcome];

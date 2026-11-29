@@ -91,6 +91,7 @@ export const COPY = {
     partial: '절반의 해결',
     closedTag: '첫 삶에서 닫힌 문',
     level: '열린 정도',
+    levelSame: '단계는 그대로예요.',
     helps: '함께 좋아지는 사람들',
     overBudget: '예산이 모자라요. 다른 카드를 빼면 고를 수 있어요.',
     picked: '골랐어요.',
