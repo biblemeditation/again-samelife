@@ -9,7 +9,7 @@ import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
-import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome } from '../../life/state.js';
+import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome, cappedGains } from '../../life/state.js';
 import { settle } from '../../life/moments.js';
 import { replayPick } from '../../life/replay.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
@@ -302,17 +302,20 @@ export function playScene(ctx) {
     const fact = event.factId ? FACTS[event.factId] : null;
     const result = h('p', { class: 'life-outcome__result', text: [skipped ? L.skipped : '', entry.result].filter(Boolean).join(' ') || L.skipped });
     const note = arcNote(event, entry.choiceId);
+    // A gauge that moved less than the choice said says why (near the top, full, or at the bottom), so it never looks like a bug.
+    const capped = cappedGains(entry.effects, before.gauges, after.gauges).map((c) => L.capped[c.why](L.gaugeTopic[c.gauge], c.value));
     slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
       result,
       note ? h('p', { class: 'arc-note', text: note }) : null,
       deltas.length
         ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, deltas.map(({ k, d }) =>
           h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` })))
-        : h('p', { class: 'small muted', text: L.noChange }),
+        : (capped.length ? null : h('p', { class: 'small muted', text: L.noChange })),
+      capped.length ? h('ul', { class: 'capped small muted' }, capped.map((t) => h('li', { text: t }))) : null,
       fact ? factCard(fact) : null,
       h('div', { class: 'actions' }, button(L.continue, render))));
     gauges.update(after.gauges, before.gauges, { motion: motion() });
-    const spoken = [note, deltas.length ? deltaSentence(before.gauges, after.gauges) : ''].filter(Boolean).join(' ');
+    const spoken = [note, deltas.length ? deltaSentence(before.gauges, after.gauges) : '', ...capped].filter(Boolean).join(' ');
     if (spoken) ctx.announce(spoken);
     focusIn(result);
   }

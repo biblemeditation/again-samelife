@@ -10,7 +10,7 @@ const doorsHeld = (life) => openedCount(life) >= 1 && openedCount(life) >= locke
 
 export const ENDINGS = [
   { id: 'dream', name: '꿈을 이룬 삶', art: 'scene-office', summary: '하고 싶은 일을 끝까지 붙잡았고, 결국 해냈어요. 열린 문들이 그 길을 받쳐 주었어요.', when: (g, flags, life) => g.dream >= 9 && g.independence >= 8 && doorsHeld(life) },
-  { id: 'changer', name: '세상을 바꾼 삶', art: 'scene-street', summary: '목소리를 냈고, 그 목소리가 다음 사람의 문턱을 낮췄어요.', when: (g, flags) => flags.filter((f) => f === 'advocate').length >= 2 },
+  { id: 'changer', name: '세상을 바꾼 삶', art: 'scene-street', summary: '목소리를 냈고, 그 목소리가 다음 사람의 문턱을 낮췄어요.', when: (g, flags) => flags.filter((f) => f === 'advocate').length >= 3 },
   { id: 'self', name: '스스로 선 삶', art: 'scene-home', summary: '내 삶의 결정은 내가 내렸어요. 필요한 도움은 골라 쓰며 스스로 섰어요.', when: (g, flags, life) => g.independence >= 9 && openedCount(life) >= 1 },
   { id: 'steady', name: '단단한 일상', art: 'scene-cafe', summary: '큰 사건은 없어도 단단한 하루하루가 쌓였어요.', when: (g) => g.health >= 7 && Math.min(g.relation, g.independence, g.dream) >= 6 },
   { id: 'together', name: '함께 지은 삶', art: 'scene-park', summary: '곁에 늘 사람이 있었어요. 서로 기대고 서로를 도우며 함께 살았어요.', when: (g) => g.relation >= 9 },

@@ -21,9 +21,33 @@ export function resolveEvent(event, society) {
   return { event, band: b, choices };
 }
 
+/** From this value up, a gain is one smaller: the top is hard to hold, and gauges do not pile up at 10. */
+export const SOFT_CAP = 9;
+
+/** Gauges after a choice's effects: 0–10, and a gain from SOFT_CAP or more is one smaller. */
+export function applyEffects(gauges, effects) {
+  const out = { ...gauges };
+  for (const k of GAUGES) {
+    const d = effects?.[k] ?? 0;
+    out[k] = clampGauge(out[k] + (d > 0 && out[k] >= SOFT_CAP ? d - 1 : d));
+  }
+  return out;
+}
+
+/** Gauges that moved less than the choice said: { gauge, value, why: 'high' | 'full' | 'empty' }. */
+export function cappedGains(effects, before, after) {
+  const out = [];
+  for (const k of GAUGES) {
+    const d = effects?.[k] ?? 0;
+    const moved = after[k] - before[k];
+    if (d > 0 && moved < d) out.push({ gauge: k, value: after[k], why: after[k] === 10 ? 'full' : 'high' });
+    else if (d < 0 && moved > d) out.push({ gauge: k, value: after[k], why: 'empty' });
+  }
+  return out;
+}
+
 function advance(life, entry, effects, flags = []) {
-  const gauges = { ...life.gauges };
-  for (const k of GAUGES) gauges[k] = clampGauge(gauges[k] + (effects?.[k] ?? 0));
+  const gauges = applyEffects(life.gauges, effects);
   return { ...life, gauges, index: life.index + 1, history: [...life.history, entry], flags: [...life.flags, ...flags] };
 }
 

@@ -44,7 +44,7 @@ export const COPY = {
     arcEyebrow: (title, step, of) => `이야기 · ${title} (${step}/${of})`,
     arcNextStage: { school: '학교에 들어가면', teen: '청소년이 되면', young: '청년이 되면', middle: '중년이 되면', old: '노년이 되면' },
     arcNext: (title, when) => `${title} 이야기는 ${when} 이어져요.`,
-    arcEnd: (title, ending) => `${title}: ${ending}`,
+    arcEnd: (title, ending) => `이야기 완성 · ${title}: ${ending}.`,
     stageIntro: { child: '세상에 태어났어요', school: '학교에 들어갔어요', teen: '청소년이 됐어요', young: '청년이 됐어요', middle: '중년이 됐어요', old: '노년이 됐어요' },
     stageLine: {
       child: '가족의 품에서 세상을 하나씩 배워요.',
@@ -64,6 +64,12 @@ export const COPY = {
     why: '왜 이 높이?',
     deltasLabel: '달라진 것',
     noChange: '게이지는 그대로예요.',
+    gaugeTopic: { health: '건강은', relation: '관계는', independence: '자립은', dream: '꿈은' },
+    capped: {
+      high: (topic, v) => `${topic} 이미 높아서 덜 올랐어요 (지금 ${v}).`,
+      full: (topic, v) => `${topic} 이미 가득 찼어요 (${v}).`,
+      empty: (topic, v) => `${topic} 이미 바닥이라 더 내려가지 않았어요 (${v}).`,
+    },
     skipped: '이 장면을 넘겼어요.',
     timeline: '인생 단계',
     stageState: { done: '지남', now: '지금', next: '앞으로' },
