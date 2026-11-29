@@ -1,5 +1,5 @@
 // URL parameters for facilitators and tests:
-// ?seed= ?reset=1 ?timers= ?who=<type> ?onset=<key> ?event=<eventId> ?scene=prologue|draw
+// ?seed= ?reset=1 ?timers= ?who=<type> ?onset=<key> ?event=<eventId> ?society=open ?scene=prologue|draw
 import { CHAPTER_IDS } from '../content/validate.js';
 
 export const WHO_IDS = CHAPTER_IDS;
@@ -20,6 +20,7 @@ export function applyUrlParams(search, store) {
   if (onset && SLUG.test(onset) && out.who) out.onset = onset;
   const event = params.get('event');
   if (event && SLUG.test(event)) out.event = event;
+  if (params.get('society') === 'open') out.society = 'open';
   const scene = params.get('scene');
   if (scene && SCENE_IDS.includes(scene)) out.scene = scene;
   return out;

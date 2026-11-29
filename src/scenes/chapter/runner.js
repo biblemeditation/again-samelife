@@ -17,7 +17,7 @@ export const STEP_LABELS = {
   skill: '그 사람의 방법',
   barrier: '오늘의 문턱',
   design: '설계자가 되어 바꾸기',
-  replay: '다시, 같은 하루',
+  replay: '달라진 세상에서',
   helped: '함께 좋아진 사람들',
   reveal: '알아두기',
 };

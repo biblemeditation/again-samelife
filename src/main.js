@@ -19,7 +19,7 @@ import { singleEventScene } from './scenes/life/single.js';
 function boot() {
   document.documentElement.lang = 'ko';
   const store = createStore({ storage: safeStorage() });
-  const { start, scene, event, who, onset } = applyUrlParams(globalThis.location?.search, store);
+  const { start, scene, event, who, onset, society } = applyUrlParams(globalThis.location?.search, store);
   applySettings(store.settings);
   store.subscribe(applySettings);
 
@@ -43,7 +43,7 @@ function boot() {
   const settingsButton = document.getElementById('open-settings');
   settingsButton.addEventListener('click', () => openSettings(services, settingsButton));
 
-  if (event) router.go('event', { eventId: event, who, onset });
+  if (event) router.go('event', { eventId: event, who, onset, society });
   else if (start) router.go('chapter', { chapterId: start, step: 'intro' });
   else if (scene) router.go(scene);
   else router.go('title');

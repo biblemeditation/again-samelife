@@ -132,7 +132,7 @@ export const hearing = {
       reflection: '저는 얼마든지 기다릴 수 있어요. 차례를 눈으로 알려 주기만 한다면요.',
     },
     replay: {
-      heading: '다시, 같은 하루',
+      heading: '달라진 세상에서',
       intro: '같은 병원, 같은 대기실이에요. 바뀐 건 당신이 고친 것들뿐이에요.',
       board: '대기 현황',
       buzz: '지잉— 호출기가 울려요',

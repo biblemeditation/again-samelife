@@ -88,3 +88,9 @@ test('applyUrlParams passes allowed scene names only', () => {
   assert.deepEqual(applyUrlParams('?scene=draw', store), { scene: 'draw' });
   assert.deepEqual(applyUrlParams('?scene=play', store), {});
 });
+
+test('applyUrlParams passes society=open for the single-event harness', () => {
+  const store = createStore({ storage: memoryStorage() });
+  assert.deepEqual(applyUrlParams('?event=big-sight&society=open', store), { event: 'big-sight', society: 'open' });
+  assert.deepEqual(applyUrlParams('?society=wide', store), {});
+});
