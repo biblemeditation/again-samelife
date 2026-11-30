@@ -87,7 +87,7 @@ export const EARLY_ARCS = [
   arc('sport', '운동', [
     step('school', { start: scene('scene-yard', '운동 동아리', '학교에 새 운동 동아리가 생겼어요.', [
       go('join', '동아리 들기', { health: 2, dream: -1 }, '땀 흘리며 친구들과 웃었어요. 새벽 연습 때문에 다른 하고 싶은 일은 미뤘어요.', 'play'),
-      gate('together', '누구나 함께하는 통합 체육 수업 듣기', 'education', 4, '학교에 모두가 함께하는 체육 수업이 아직 없어요', { health: 1, independence: 1 }, '내 몸에 맞는 방법으로 운동을 시작했어요.', { path: 'together' }),
+      gate('together', '누구나 함께하는 통합 체육 수업 듣기', 'education', 4, '학교에 모두가 함께하는 체육 수업이 아직 없어요', { health: 1, relation: 1 }, '내 몸에 맞는 방법으로 운동을 시작했어요.', { path: 'together' }),
       pass('cheer', '응원하기', { relation: 1 }, '친구들을 응원하며 즐거웠어요.'),
     ]) }),
     step('teen', {
@@ -162,7 +162,7 @@ export const EARLY_ARCS = [
     step('young', {
       dev: scene('scene-office', '첫 개발 일', '스타트업에서 개발자를 찾아요.', [
         marked(go('join', '입사하기', { dream: 2, health: -1 }, '첫 월급으로 노트북을 바꿨어요. 야근이 잦아 늘 피곤했어요.', 'builder'), 'job'),
-        marked(gate('flex', '유연 근무로 일하기', 'work', 4, '회사에 유연 근무 제도가 없어요', { dream: 1, independence: 1 }, '내 리듬에 맞춰 일하며 실력을 마음껏 냈어요.', { path: 'builder' }), 'job'),
+        marked(gate('flex', '유연 근무로 일하기', 'work', 4, '회사에 유연 근무 제도가 없어요', { dream: 1, health: 1 }, '내 리듬에 맞춰 일하며 실력을 마음껏 냈어요.', { path: 'builder' }), 'job'),
       ]),
       paused: scene('scene-office', '다시 떠오른 코딩', '일하다 보니 반복 작업을 줄일 방법이 필요해요. 예전에 배운 코딩이 떠올라요.', [
         go('relearn', '다시 배우기', { dream: 1, health: -1 }, '퇴근 후 온라인 강의를 들었어요.', 'builder'),

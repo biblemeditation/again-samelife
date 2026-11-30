@@ -25,7 +25,7 @@ export const ACQUIRED_EVENTS = [
       lv('ask', '1층 자리를 요청하기',
         [{ dream: -1 }, '"자리가 없다"는 답만 돌아왔어요. 결국 다른 부서로 옮겼어요.'],
         [{ dream: 1 }, '책상을 1층으로 옮기고, 입구에 경사로도 생겼어요.']),
-      lock('assist', '근로지원인과 함께 복귀하기', 'work', 4, '근로지원인 연결까지 몇 달이 걸린대요', { dream: 1, independence: 1 }, '필요한 일을 함께 나누며 예전처럼 일했어요.'),
+      lock('assist', '근로지원인과 함께 복귀하기', 'work', 4, '근로지원인 연결까지 몇 달이 걸린대요', { dream: 1, health: 1 }, '필요한 일을 함께 나누며 예전처럼 일했어요.'),
       open('rest', '일을 쉬며 다음을 준비하기', { health: 1, dream: -2 }, '몸은 쉬었지만, 일하던 나를 오래 그리워했어요.'),
     ], { ...after(2), marks: ['job'] }),
   ev('soc-onset-home-sight', 'any', ['sight'], 'care', 'braille-literacy', 'scene-home', '집으로 돌아온 날',
@@ -41,7 +41,7 @@ export const ACQUIRED_EVENTS = [
       lv('ask', '회사에 프로그램 개선 요청하기',
         [{ dream: -1 }, '"예산이 없다"는 답이 돌아왔어요. 맡을 수 있는 일이 줄었어요.'],
         [{ dream: 1 }, '다음 달 업데이트에서 버튼 이름이 다 붙었어요.']),
-      lock('assist', '보조공학기기 지원받기', 'work', 4, '지원 신청이 몇 달째 심사 중이에요', { dream: 1, independence: 1 }, '점자정보단말기와 맞춤 설정으로 예전처럼 일했어요.'),
+      lock('assist', '보조공학기기 지원받기', 'work', 4, '지원 신청이 몇 달째 심사 중이에요', { dream: 1, health: 1 }, '점자정보단말기와 맞춤 설정으로 예전처럼 일했어요.'),
       open('colleague', '동료에게 도움 청하기', { dream: 1, relation: -1 }, '일은 이어 갔지만, 바쁜 동료에게 매번 부탁하기가 미안했어요.'),
     ], { ...after(2), marks: ['job'] }),
 

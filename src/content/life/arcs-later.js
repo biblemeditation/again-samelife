@@ -65,7 +65,7 @@ export const LATER_ARCS = [
       pass('work', '바로 일하기로 하기', { independence: 1 }, '일하며 내 길을 찾기로 했어요.'),
     ], { near: 18 }) }),
     step('young', { college: scene('scene-school', '대학 생활', '수업이 어렵고 과제가 많아요.', [
-      gate('support', '학생지원센터의 학습 지원 받기', 'education', 4, '학교에 학습 지원 센터가 없어요', { dream: 1, independence: 1 }, '필요한 지원을 받으며 수업을 따라갔어요.', { path: 'supported' }),
+      gate('support', '학생지원센터의 학습 지원 받기', 'education', 4, '학교에 학습 지원 센터가 없어요', { dream: 1, health: 1 }, '필요한 지원을 받으며 수업을 따라갔어요.', { path: 'supported' }),
       go('group', '스터디 모임 만들기', { relation: 1, health: -1 }, '함께 밤새 공부했어요.', 'research'),
       marked(go('job', '졸업하고 바로 취업하기', { independence: 1 }, '배운 것을 일터에서 써 보기로 했어요.', 'career'), 'job'),
     ], { near: 21 }) }),
@@ -134,7 +134,7 @@ export const LATER_ARCS = [
   arc('firstjob', '첫 직장', [
     step('young', { start: scene('scene-office', '첫 출근', '드디어 첫 직장에 출근해요.', [
       go('eager', '열심히 배우기', { dream: 1, health: -1 }, '모르는 건 메모하며 하나씩 익혔어요.', 'work'),
-      gate('support', '업무 지원을 받으며 일하기', 'work', 4, '회사에 업무 지원 제도가 없어요', { independence: 1 }, '필요한 지원을 받으며 실력을 마음껏 냈어요.', { path: 'supported' }),
+      gate('support', '업무 지원을 받으며 일하기', 'work', 4, '회사에 업무 지원 제도가 없어요', { health: 1 }, '필요한 지원을 받으며 실력을 마음껏 냈어요.', { path: 'supported' }),
       pass('elsewhere', '다른 길을 찾아보기', { independence: 1 }, '이 회사는 나와 맞지 않는 것 같아 다른 길을 찾았어요.'),
     ], { near: 25, marks: ['job'], unless: ['job'] }) }),
     step('middle', {

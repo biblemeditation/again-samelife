@@ -8,7 +8,7 @@ import { ENDINGS } from '../../content/life/endings.js';
 import { POLICIES } from '../../content/life/policies.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { DOMAINS, DOMAIN_LABELS } from '../../life/society.js';
-import { endingFor, closedDoors, openDoorCount, doorChanges, lifeChanged } from '../../life/endings.js';
+import { endingFor, closedDoors, openDoorCount, doorChanges, lifeChanged, summaryFor } from '../../life/endings.js';
 import { getRun, clearRun } from '../../run.js';
 import { button, factCard } from '../../ui/widgets.js';
 import { pledgeSection, closingLines } from '../../ui/pledge.js';
@@ -21,7 +21,7 @@ function lifeColumn(title, life) {
   return h('li', { class: 'final__life panel stack' },
     h('h3', { class: 'h3', text: title }),
     h('p', { class: 'final__ending', text: ending.name }),
-    h('p', { class: 'small muted', text: ending.summary }),
+    h('p', { class: 'small muted', text: summaryFor(ending, life) }),
     gaugeList(life.gauges),
     storyList(life),
     h('p', { class: 'final__doors' },

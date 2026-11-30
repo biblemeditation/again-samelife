@@ -103,7 +103,7 @@ export const GAUGE_EVENTS = [
     c('rest', '잠시 쉬어 가기', { health: 1 }, '서두르지 않기로 했어요.'),
   ]),
   low('dream', 'adult', 'work', 'kr-employment', 'scene-office', '꿈을 접어야 할까', '하고 싶던 일이 자꾸 멀어져요. 꿈을 접어야 할까 고민돼요.', [
-    lock('training', '직업 훈련과 근로지원 받기', 'work', 4, '내게 맞는 직업 훈련과 지원이 없어요', { dream: 2, independence: 1 }, '훈련을 마치고 원하던 분야에 첫발을 내디뎠어요.'),
+    lock('training', '직업 훈련과 근로지원 받기', 'work', 4, '내게 맞는 직업 훈련과 지원이 없어요', { dream: 2, health: 1 }, '훈련을 마치고 원하던 분야에 첫발을 내디뎠어요.'),
     c('side', '퇴근 후 조금씩 준비하기', { dream: 1, health: -1 }, '피곤했지만 꿈이 다시 가까워졌어요.'),
     c('new', '새로운 꿈 찾기', { dream: 1 }, '다른 길에서 하고 싶은 일을 새로 찾았어요.'),
   ]),
