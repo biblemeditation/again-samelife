@@ -80,6 +80,19 @@ export function applySpecialResult(life, outcome, eventById) {
   return advance(life, { eventId: event.id, kind: event.kind, choiceId: `special:${outcome}`, band: b, effects, locked: [], opened: [], result: o.result ?? '' }, effects);
 }
 
+/**
+ * Whether a choice's result needs a screen of its own, or can be shown on top of the next screen (fewer clicks):
+ * its own screen for a special, for a fact read for the first time in this run, and at the end of the life.
+ * `life` is the life after the choice; `previous` is the first life when this is the second.
+ */
+export function outcomeNeedsScreen(event, life, previous, eventById) {
+  if (event.kind === 'adapt' || event.kind === 'big') return true;
+  if (isOver(life)) return true;
+  if (!event.factId) return false;
+  const met = [...(previous?.history ?? []), ...life.history.slice(0, -1)];
+  return !met.some((h) => eventById(h.eventId)?.factId === event.factId);
+}
+
 /** The event text for this society: an open area can have its own wording (event.textHigh). */
 export function eventText(event, society) {
   return event.textHigh && event.domain && band(society[event.domain], event.highAt) === 'high' ? event.textHigh : event.text;

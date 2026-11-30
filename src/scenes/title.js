@@ -38,7 +38,7 @@ export function titleScene(ctx) {
         h('h1', { class: 'display title__name' }, ...titleParts()),
         h('p', { class: 'lead', text: COPY.subtitle }),
       ),
-      h('div', { class: 'title__cta' }, start, h('p', { class: 'small muted', text: '약 30분 · 한 사람의 두 번의 삶' })),
+      h('div', { class: 'title__cta' }, start, h('p', { class: 'small muted', text: COPY.duration })),
       h('ol', { class: 'flow', 'aria-label': '삶은 이렇게 흘러가요' },
         FLOW.map(([name, desc]) => h('li', { class: 'flow__step' }, h('span', { class: 'flow__name', text: name }), h('span', { class: 'flow__desc', text: desc })))),
       h('div', { class: 'sr-ask', role: 'group', 'aria-labelledby': 'sr-question' },

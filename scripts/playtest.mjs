@@ -71,6 +71,10 @@ async function playOne({ who, seed, strategy }, server, shots) {
     log.push({ screen: 'birth', text: await text(page, '.birth') });
     await click(page.getByRole('button', { name: /X 아니에요/ }));
     await click(page.getByRole('button', { name: '삶 시작하기' }));
+    await page.waitForSelector('.scene--teaser');
+    log.push({ screen: 'teaser', text: await text(page, '.scene--teaser') });
+    await shot('teaser');
+    await click(page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }));
     await live(1);
     log.push({ screen: 'ending', text: await text(page, '.scene--ending') });
     await shot('ending');

@@ -54,6 +54,7 @@ test('full run by keyboard only, axe-clean, no console errors', async () => {
     assert.deepEqual(await runAxe(page), [], 'draw');
     await tabPress(page, byName('X 아니에요'));
     await tabPress(page, byName('삶 시작하기'));
+    await tabPress(page, byName('이 사람의 삶을 처음부터 살아 볼게요'));
     await page.waitForSelector('.life-main');
 
     await liveByKeyboard(page, new Set());
@@ -92,6 +93,7 @@ test('no horizontal overflow at 360px with large text', async () => {
     await page.waitForSelector('.birth');
     await fits('birth card');
     await page.getByRole('button', { name: '삶 시작하기' }).click();
+    await page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }).click();
     let sawLocked = false;
     let sawOutcome = false;
     for (let i = 0; i < 200 && !(await page.locator('.scene--ending').count()); i++) {
@@ -130,6 +132,7 @@ test('works with storage blocked', async () => {
   try {
     await page.getByRole('button', { name: '뽑기', exact: true }).click();
     await page.getByRole('button', { name: '삶 시작하기' }).click();
+    await page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }).click();
     for (let i = 0; i < 200 && !(await page.locator('.scene--ending').count()); i++) {
       const p = await phase(page);
       if (p === 'transition' || p === 'outcome' || p === 'recap') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();

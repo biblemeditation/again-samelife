@@ -1,7 +1,8 @@
 // Game-wide copy. Chapter copy lives in chapters/*.js.
 export const COPY = {
   title: '다시, 같은 삶',
-  subtitle: '실제 통계로 뽑힌 누군가의 삶을 살아보고, 그 삶을 막던 문턱을 바꿔 다시 살아보세요.',
+  subtitle: '같은 사람이 두 번 태어나요. 한 번은 지금의 한국에서, 한 번은 당신이 바꾼 세상에서. 무엇이 그 삶을 바꾸는지 직접 살아 보세요.',
+  duration: '약 20분 · 한 사람의 두 번의 삶',
   disclaimer: '이 게임의 인물은 실제 통계와 공개된 당사자 경험을 참고해 만든 가상의 인물입니다.',
   srQuestion: '스크린리더를 쓰고 있나요?',
   prologue: {
@@ -31,6 +32,15 @@ export const COPY = {
     oxYes: 'O 맞아요',
     oxNo: 'X 아니에요',
     begin: '삶 시작하기',
+    typesSummary: (year) => `법으로 정한 장애 유형 15가지 보기 (${year}년 등록 비율)`,
+  },
+  teaser: {
+    eyebrow: '맛보기 · 이 사람의 앞날',
+    heading: (age, name) => `${age}세의 ${name} 씨`,
+    note: '이 사람이 살면서 실제로 만나는 장면이에요. 지금의 사회에서는 이런 길이 놓여 있어요.',
+    choicesLabel: '이런 길이 있어요',
+    cost: '어느 길도 공짜가 아니에요. 어떤 문은 아직 닫혀 있어요.',
+    start: '이 사람의 삶을 처음부터 살아 볼게요',
   },
   life: {
     gauges: { health: '건강', relation: '관계', independence: '자립', dream: '꿈' },
@@ -59,6 +69,8 @@ export const COPY = {
     lockedSr: '잠김: ',
     pastBadge: '지난 삶에서 고른 선택',
     continue: '계속',
+    afterTitle: '방금 고른 것',
+    remember: '기억나요? 맛보기에서 본 장면이에요.',
     societyTitle: '사회의 문턱',
     societyNote: '막대가 높을수록 문이 열려 있어요.',
     why: '왜 이 높이?',

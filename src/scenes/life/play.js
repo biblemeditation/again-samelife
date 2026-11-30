@@ -9,7 +9,7 @@ import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
-import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome, cappedGains, forType } from '../../life/state.js';
+import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome, cappedGains, forType, outcomeNeedsScreen } from '../../life/state.js';
 import { settle } from '../../life/moments.js';
 import { replayPick } from '../../life/replay.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
@@ -88,6 +88,7 @@ export function playScene(ctx) {
   let specialCleanup = null;
   let pendingDrift = null;
   let replayed = []; // life 2: moments repeated on their own since the last stage card
+  let pendingAfter = null; // a result with nothing new to read: shown on top of the next screen instead of its own (fewer clicks)
 
   ctx.setTitle(`${person.name} 씨의 ${L.lifeName[lifeNo]}`);
   const avatar = ctx.art ? h('div', { class: 'life-head__avatar' }) : null;
@@ -98,6 +99,15 @@ export function playScene(ctx) {
   const timeline = timelineView();
   const society = societyMeters(run.life.society);
   const main = h('div', { class: 'life-main', 'data-phase': 'event' });
+  // 사회의 문턱: one line on a phone (the area the scene is about, and its level), open on a wide screen (spec Phase 5.7).
+  const stripFocus = h('span', { class: 'society-strip__focus' });
+  const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 720px)').matches;
+  const strip = h('details', { class: 'society-strip panel stack', open: wide },
+    h('summary', { class: 'society-strip__head' },
+      h('h3', { id: 'society-strip-title', class: 'h3' }, L.societyTitle, stripFocus),
+      h('span', { class: 'small muted society-strip__note', text: L.societyNote })),
+    society.element,
+    whyDetails());
   const section = h('section', { class: `scene scene--play chapter--${person.id}` },
     h('header', { class: 'life-head' },
       h('div', { class: 'life-head__who' },
@@ -107,12 +117,7 @@ export function playScene(ctx) {
           h('p', { class: 'life-head__when' }, ageEl, ' · ', stageEl))),
       gauges.element),
     main,
-    h('section', { class: 'society-strip panel stack', 'aria-labelledby': 'society-strip-title' },
-      h('div', { class: 'society-strip__head' },
-        h('h3', { id: 'society-strip-title', class: 'h3', text: L.societyTitle }),
-        h('p', { class: 'small muted', text: L.societyNote })),
-      society.element,
-      whyDetails()),
+    strip,
     timeline.element);
   ctx.root.append(section);
   gauges.update(run.life.gauges);
@@ -188,12 +193,14 @@ export function playScene(ctx) {
   function showRecap() {
     main.dataset.phase = 'recap';
     const count = replayed.length;
-    main.replaceChildren(h('div', { class: 'life-transition panel stack' },
+    const after = takeAfter();
+    if (after) gauges.update(run.life.gauges, after.before, { motion: motion() });
+    main.replaceChildren(after?.el ?? '', h('div', { class: 'life-transition panel stack' },
       h('h2', { class: 'h2', text: L.replayEnd }),
       recapBlock(),
       h('div', { class: 'actions' }, button(L.continue, render))));
-    say(L.replaySaid(count));
-    focusIn(main.querySelector('h2'));
+    say([after?.spoken, L.replaySaid(count)].filter(Boolean).join(' '));
+    focusIn(after?.nodes[0] ?? main.querySelector('h2'));
   }
 
   function showTransition(stage) {
@@ -204,7 +211,8 @@ export function playScene(ctx) {
     const repeatedCount = replayed.length;
     const recap = recapBlock();
     const intro = lifeNo === 2 && stage.id === STAGES[0].id ? h('p', { class: 'life-transition__note', text: L.replayIntro }) : null;
-    main.replaceChildren(h('div', { class: 'life-transition panel stack' },
+    const after = takeAfter();
+    main.replaceChildren(after?.el ?? '', h('div', { class: 'life-transition panel stack' },
       h('p', { class: 'life-transition__age', 'aria-hidden': 'true', text: `${stage.age}세` }),
       h('h2', { class: 'h2', text: `${L.stageIntro[stage.id]} · ${stage.age}세` }),
       h('p', { class: 'lead', text: L.stageLine[stage.id] }),
@@ -217,14 +225,15 @@ export function playScene(ctx) {
           Object.keys(l.effects).length ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, chips(l.effects)) : null)))) : null,
       h('div', { class: 'actions' }, button(L.continue, () => { shownStage = stage.id; pendingDrift = null; render(); }))));
     // Read what the card shows: the repeated moments, then the drift's reasons and numbers (spec §4.2).
-    const spoken = [repeatedCount ? L.replaySaid(repeatedCount) : ''];
+    const spoken = [after?.spoken ?? '', repeatedCount ? L.replaySaid(repeatedCount) : ''];
+    if (after) gauges.update(run.life.gauges, after.before, { motion: motion() });
     if (drift) {
-      gauges.update(run.life.gauges, drift.before, { motion: motion() });
+      gauges.update(run.life.gauges, after?.before ?? drift.before, { motion: motion() });
       const change = deltaSentence(drift.before, run.life.gauges);
       spoken.push(`${L.driftTitle}: ${drift.lines.map((l) => l.text).join(' ')}${change ? ` ${change}` : ''}`);
     }
     say(spoken.filter(Boolean).join(' '));
-    focusIn(main.querySelector('h2'));
+    focusIn(after?.nodes[0] ?? main.querySelector('h2'));
   }
 
   function showEvent(event, at, stage) {
@@ -232,6 +241,8 @@ export function playScene(ctx) {
     main.dataset.phase = special ? 'special' : 'event';
     setHead(at.age, stage);
     society.update(run.life.society, event.domain ?? null);
+    stripFocus.textContent = event.domain ? ` · ${DOMAIN_LABELS[event.domain]} ${Math.round(run.life.society[event.domain])}/5` : '';
+    const after = takeAfter();
     const kind = event.arc ? L.arcEyebrow(ARCS_BY_ID[event.arc.id].title, event.arc.step, event.arc.of)
       : event.series ? `${event.series} · ${DOMAIN_LABELS[event.domain]}`
       : event.kind === 'gauge' ? `${L.kinds.gauge} · ${L.momentCause[event.level][event.gauge]}`
@@ -240,16 +251,22 @@ export function playScene(ctx) {
       ctx.art ? h('div', { class: 'life-event__art' }, ctx.art(event.art)) : null,
       h('div', { class: 'life-event__body stack' },
         h('p', { class: 'eyebrow', text: kind }),
-        h('h2', { class: 'h2', text: event.title }),
-        event.speaker === 'self'
+        lifeNo === 1 && run.teaser === event.id ? h('p', { class: 'life-event__remember small', text: L.remember }) : null,
+        // 나만의 방법: the scene below brings its own heading and words, so the card does not repeat them (spec Phase 5.7).
+        event.kind === 'adapt' ? null : h('h2', { class: 'h2', text: event.title }),
+        event.kind === 'adapt' ? null : event.speaker === 'self'
           ? narration([eventText(event, run.life.society)], { label: `${person.name} 씨의 말`, avatar: ctx.art?.(portraitKey(run.profile, stage.id, at.age)) })
           : h('p', { class: 'lead', text: eventText(event, run.life.society) }),
         event.kind === 'adapt' && CHILD_STAGES.includes(stage.id) ? h('p', { class: 'life-event__note small', text: L.adaptLater(person.name) }) : null));
     const slot = h('div', { class: 'life-slot stack' });
-    main.replaceChildren(card, slot);
+    main.replaceChildren(after?.el ?? '', card, slot);
     if (special) startSpecial(event, slot);
     else showChoices(event, slot);
-    focusIn(card.querySelector('h2'));
+    if (after) {
+      gauges.update(run.life.gauges, after.before, { motion: motion() });
+      say(after.spoken);
+    }
+    focusIn(after?.nodes[0] ?? card.querySelector('h2') ?? slot.querySelector('h2'));
   }
 
   function showChoices(event, slot) {
@@ -277,7 +294,17 @@ export function playScene(ctx) {
     const before = run.life;
     run.life = applyChoice(run.life, choiceId, eventById);
     ctx.sfx?.play('tap');
-    showOutcome(event, slot, before);
+    if (outcomeNeedsScreen(event, run.life, previous, eventById)) { showOutcome(event, slot, before); return; }
+    pendingAfter = { ...outcomeParts(event, before), title: event.title };
+    render();
+  }
+
+  /** The pending result as a block for the top of the next screen, once; null when there is none. */
+  function takeAfter() {
+    const a = pendingAfter;
+    pendingAfter = null;
+    if (!a) return null;
+    return { ...a, el: h('section', { class: 'life-after panel stack', 'aria-label': L.afterTitle }, h('p', { class: 'eyebrow', text: `${L.afterTitle} · ${a.title}` }), ...a.nodes) };
   }
 
   function startSpecial(event, slot) {
@@ -295,30 +322,38 @@ export function playScene(ctx) {
     specialCleanup = runSpecial(event.kind, run.profile.typeId, box, ctx, { profile: run.profile, society: run.life.society, onDone: finish }) ?? null;
   }
 
-  function showOutcome(event, slot, before, { skipped = false } = {}) {
-    main.dataset.phase = 'outcome';
+  /** What a choice did: its result, where the story goes, the gauge changes, and why a gauge moved less than said. */
+  function outcomeParts(event, before, { skipped = false } = {}) {
     const after = run.life;
     const entry = after.history[after.history.length - 1];
     const deltas = GAUGES.map((k) => ({ k, d: after.gauges[k] - before.gauges[k] })).filter((x) => x.d !== 0);
-    const fact = event.factId ? FACTS[event.factId] : null;
-    const result = h('p', { class: 'life-outcome__result', text: [skipped ? L.skipped : '', entry.result].filter(Boolean).join(' ') || L.skipped });
     const note = arcNote(event, entry.choiceId);
     // A gauge that moved less than the choice said says why (near the top, full, or at the bottom), so it never looks like a bug.
     const capped = cappedGains(entry.effects, before.gauges, after.gauges).map((c) => L.capped[c.why](L.gaugeTopic[c.gauge], c.value));
-    slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
-      result,
+    const nodes = [
+      h('p', { class: 'life-outcome__result', text: [skipped ? L.skipped : '', entry.result].filter(Boolean).join(' ') || L.skipped }),
       note ? h('p', { class: 'arc-note', text: note }) : null,
       deltas.length
         ? h('ul', { class: 'deltas', 'aria-label': L.deltasLabel }, deltas.map(({ k, d }) =>
           h('li', { class: `delta delta--${d > 0 ? 'up' : 'down'}`, text: `${L.gauges[k]} ${signed(d)}` })))
         : (capped.length ? null : h('p', { class: 'small muted', text: L.noChange })),
       capped.length ? h('ul', { class: 'capped small muted' }, capped.map((t) => h('li', { text: t }))) : null,
+    ].filter(Boolean);
+    const spoken = [note, deltas.length ? deltaSentence(before.gauges, after.gauges) : '', ...capped].filter(Boolean).join(' ');
+    return { nodes, spoken, before: before.gauges };
+  }
+
+  function showOutcome(event, slot, before, { skipped = false } = {}) {
+    main.dataset.phase = 'outcome';
+    const parts = outcomeParts(event, before, { skipped });
+    const fact = event.factId ? FACTS[event.factId] : null;
+    slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
+      ...parts.nodes,
       fact ? factCard(fact) : null,
       h('div', { class: 'actions' }, button(L.continue, render))));
-    gauges.update(after.gauges, before.gauges, { motion: motion() });
-    const spoken = [note, deltas.length ? deltaSentence(before.gauges, after.gauges) : '', ...capped].filter(Boolean).join(' ');
-    if (spoken) ctx.announce(spoken);
-    focusIn(result);
+    gauges.update(run.life.gauges, before.gauges, { motion: motion() });
+    if (parts.spoken) ctx.announce(parts.spoken);
+    focusIn(parts.nodes[0]);
   }
 
   render();

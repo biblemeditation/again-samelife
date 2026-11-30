@@ -81,7 +81,7 @@ export function drawScene(ctx) {
       slot.textContent = '';
       result.className = `draw__result stack-lg chapter--${person.id}`;
       result.replaceChildren(birthCard(ctx, run, person), oxPanel(run, person),
-        h('div', { class: 'actions' }, button(C.begin, () => ctx.go('play', { lifeNo: 1 }))));
+        h('div', { class: 'actions' }, button(C.begin, () => ctx.go('teaser'))));
       result.hidden = false;
       ctx.sfx?.play('chime');
       const onsetLabel = person.onsets.find((o) => o.key === run.profile.onsetKey)?.label ?? '';
@@ -100,14 +100,15 @@ export function drawScene(ctx) {
     h('h2', { class: 'h2', text: C.heading }),
     h('p', { class: 'lead', text: C.note }),
     exclude && protagonistById(exclude) ? h('p', { class: 'draw__note', text: C.exclude(protagonistById(exclude).label) }) : null,
-    h('div', { class: 'panel stack' },
-      h('h3', { class: 'h3', text: `법으로 정한 장애 유형 15가지 (${REGISTRY.year}년 등록 비율)` }),
+    // The draw comes first, on the first screen of a phone; the 15 types and the fact are there to open (spec Phase 5.1).
+    h('div', { class: 'actions' }, drawBtn, slot),
+    result,
+    h('details', { class: 'panel stack draw__types' },
+      h('summary', { class: 'h3', text: C.typesSummary(REGISTRY.year) }),
       list,
       h('p', { class: 'small muted', text: `출처: ${REGISTRY.source}` }),
       h('p', { class: 'small', text: C.otherTypesNote })),
-    FACTS['kr-acquired'] ? factCard(FACTS['kr-acquired']) : null,
-    h('div', { class: 'actions' }, drawBtn, slot),
-    result));
+    FACTS['kr-acquired'] ? factCard(FACTS['kr-acquired']) : null));
   return () => {
     if (timer) clearInterval(timer);
     if (settle) clearTimeout(settle);

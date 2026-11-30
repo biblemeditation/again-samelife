@@ -303,3 +303,28 @@
 .arc-note { font-weight: 700; padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--ch-soft); }
 .stories { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--step--1); }
 .stories__item { padding: var(--space-1) 0; border-top: 1px dashed var(--line); }
+
+/* Phase 5a: the first five minutes */
+.draw__types > summary { cursor: pointer; list-style-position: inside; min-height: 44px; display: flex; align-items: center; gap: var(--space-2); }
+.scene--teaser { max-width: 46rem; margin-inline: auto; }
+.teaser { border-left: 6px solid var(--ch-strong); }
+.teaser__art { max-width: 18rem; }
+.teaser__choices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.teaser__choice { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 2px solid var(--line); border-radius: var(--radius-small); background: var(--surface); }
+.teaser__choice.is-locked { border-style: dashed; background: var(--surface-2); }
+.teaser__label { font-weight: 700; }
+.teaser__cost { font-weight: 800; }
+.life-event__remember { margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); background: var(--ch-soft); font-weight: 700; justify-self: start; }
+.life-after { border-left: 6px solid var(--ch-strong); padding-block: var(--space-3); }
+.life-after .life-outcome__result { font-size: var(--step-0); }
+details.society-strip > summary { cursor: pointer; list-style: none; min-height: 44px; }
+details.society-strip > summary::-webkit-details-marker { display: none; }
+details.society-strip > summary .h3::before { content: '▸ '; }
+details.society-strip[open] > summary .h3::before { content: '▾ '; }
+.society-strip__focus { font-weight: 700; }
+@media (max-width: 719px) { details.society-strip:not([open]) .society-strip__note { display: none; } }
+details.society-strip:not([open]) { padding-block: var(--space-2); gap: 0; }
+.draw__types > summary { list-style: none; }
+.draw__types > summary::-webkit-details-marker { display: none; }
+.draw__types > summary::before { content: '▸'; }
+.draw__types[open] > summary::before { content: '▾'; }
