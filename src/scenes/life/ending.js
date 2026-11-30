@@ -10,6 +10,7 @@ import { endingFor, closedDoors, openDoors } from '../../life/endings.js';
 import { arcStories } from '../../life/arcs.js';
 import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { getRun, lifeTimeline } from '../../run.js';
+import { forType } from '../../life/state.js';
 import { button, factCard } from '../../ui/widgets.js';
 
 const C = COPY.ending;
@@ -23,7 +24,7 @@ export function recapByStage(run, life) {
     // Drift is applied as the next stage begins; it sums up the time of this one.
     shifts: (life.shifts ?? []).filter((s) => s.stage === STAGES[k + 1]?.id),
     items: life.history.map((entry, i) => ({ entry, at: line[i] })).filter((x) => x.at?.stage === stage.id).map(({ entry }) => {
-      const event = eventById(entry.eventId);
+      const event = forType(eventById(entry.eventId), run.profile.typeId);
       const outcome = entry.choiceId.startsWith('special:') ? entry.choiceId.slice('special:'.length) : null;
       const label = outcome ? C.outcomeWord[outcome] : (event.choices.find((c) => c.id === entry.choiceId)?.label ?? '');
       return { title: event.title, label };

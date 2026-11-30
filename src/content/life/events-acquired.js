@@ -27,7 +27,7 @@ export const ACQUIRED_EVENTS = [
         [{ dream: 1 }, '책상을 1층으로 옮기고, 입구에 경사로도 생겼어요.']),
       lock('assist', '근로지원인과 함께 복귀하기', 'work', 4, '근로지원인 연결까지 몇 달이 걸린대요', { dream: 1, independence: 1 }, '필요한 일을 함께 나누며 예전처럼 일했어요.'),
       open('rest', '일을 쉬며 다음을 준비하기', { health: 1, dream: -2 }, '몸은 쉬었지만, 일하던 나를 오래 그리워했어요.'),
-    ], after(2)),
+    ], { ...after(2), marks: ['job'] }),
   ev('soc-onset-home-sight', 'any', ['sight'], 'care', 'braille-literacy', 'scene-home', '집으로 돌아온 날',
     '집에 돌아왔어요. 익숙하던 집 안에서 물건 자리를 처음부터 다시 익혀야 해요.', [
       lock('rehab', '재활 교사에게 집에서 배우기', 'care', 4, '방문 재활 교육은 대기가 반년이래요', { independence: 2 }, '흰지팡이 쓰는 법과 물건 정리법을 하나씩 배웠어요.'),
@@ -43,7 +43,7 @@ export const ACQUIRED_EVENTS = [
         [{ dream: 1 }, '다음 달 업데이트에서 버튼 이름이 다 붙었어요.']),
       lock('assist', '보조공학기기 지원받기', 'work', 4, '지원 신청이 몇 달째 심사 중이에요', { dream: 1, independence: 1 }, '점자정보단말기와 맞춤 설정으로 예전처럼 일했어요.'),
       open('colleague', '동료에게 도움 청하기', { dream: 1, relation: -1 }, '일은 이어 갔지만, 바쁜 동료에게 매번 부탁하기가 미안했어요.'),
-    ], after(2)),
+    ], { ...after(2), marks: ['job'] }),
 
   // ── 지체: 중년과 노년 ──
   ev('soc-middle-elevator-mobility', 'middle', ['mobility'], 'mobility', 'kr-transit-discrimination', 'scene-street', '고장 난 엘리베이터',

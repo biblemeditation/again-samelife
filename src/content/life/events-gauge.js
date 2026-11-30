@@ -1,10 +1,10 @@
 // "지금의 나": moments that come when a gauge is very low (≤3) or very high (≥9) at the end of a stage.
 // Low moments: a way to recover, and a door that society opens or keeps closed — never the person's fault.
 // High moments: a chance that costs something, so no gauge just runs away.
-const low = (gauge, band, domain, factId, art, title, text, choices) =>
-  ({ id: `gauge-${gauge}-low-${band}`, kind: 'gauge', stage: 'any', types: ['all'], gauge, level: 'low', band, domain, factId, art, title, text, choices });
-const high = (gauge, band, art, title, text, choices) =>
-  ({ id: `gauge-${gauge}-high-${band}`, kind: 'gauge', stage: 'any', types: ['all'], gauge, level: 'high', band, art, title, text, choices });
+const low = (gauge, band, domain, factId, art, title, text, choices, extra = {}) =>
+  ({ id: `gauge-${gauge}-low-${band}`, kind: 'gauge', stage: 'any', types: ['all'], gauge, level: 'low', band, domain, factId, art, title, text, choices, ...extra });
+const high = (gauge, band, art, title, text, choices, extra = {}) =>
+  ({ id: `gauge-${gauge}-high-${band}`, kind: 'gauge', stage: 'any', types: ['all'], gauge, level: 'high', band, art, title, text, choices, ...extra });
 const c = (id, label, effects, result, flags) => ({ id, label, effects, result, ...(flags ? { flags } : {}) });
 const lock = (id, label, domain, min, locked, effects, result) => ({ id, label, requires: { domain, min }, locked, effects, result });
 const lv = (id, label, lowRes, highRes) => ({ id, label, byLevel: { low: { effects: lowRes[0], result: lowRes[1] }, high: { effects: highRes[0], result: highRes[1] } } });
@@ -61,9 +61,9 @@ export const GAUGE_EVENTS = [
     c('decline', '이번엔 사양하기', { dream: 1, relation: -1 }, '회장은 사양하고 내 공부에 집중했어요. 친구들은 조금 서운해했어요.'),
   ]),
   high('relation', 'adult', 'scene-office', '함께 일하자는 제안', '오랜 친구가 같이 작은 가게를 열자고 해요.', [
-    c('open', '함께 가게 열기', { dream: 2, relation: -2 }, '꿈에 한 발 다가갔어요. 바쁜 나날에 친구와 다투기도 했어요.'),
+    { ...c('open', '함께 가게 열기', { dream: 2, relation: -2 }, '꿈에 한 발 다가갔어요. 바쁜 나날에 친구와 다투기도 했어요.'), marks: ['shop'] },
     c('advise', '틈틈이 도와주기', { relation: 1, dream: -1 }, '친구 가게 일을 돕느라 내 일은 조금 미뤘어요. 친구가 무척 고마워했어요.'),
-  ]),
+  ], { unless: ['shop'] }),
   high('relation', 'old', 'scene-home', '북적이는 집', '손주와 이웃이 자주 찾아와 집이 북적여요.', [
     c('host', '집을 사랑방으로 열기', { relation: 1, health: -2 }, '웃음이 끊이지 않았어요. 저녁이면 많이 고단했어요.'),
     c('quiet', '쉬는 날도 정하기', { health: 1, relation: -1 }, '찾아오는 날과 쉬는 날을 정했어요. 조금 조용해졌지만 몸이 편해졌어요.'),
@@ -75,10 +75,10 @@ export const GAUGE_EVENTS = [
     c('follow', '이번엔 따르기', { relation: 1, independence: -1 }, '다툼은 없었지만 마음 한구석이 답답했어요.'),
   ]),
   low('independence', 'adult', 'care', 'kr-living', 'scene-home', '독립을 두고 고민해요', '혼자 살아 보고 싶은데, 가족은 걱정이 많아요.', [
-    lock('support', '활동지원 받으며 혼자 살기', 'care', 4, '활동지원 시간이 부족해 혼자 살기 어려워요', { independence: 2, dream: 1 }, '필요한 도움을 받으며 내 집에서 살기 시작했어요.'),
-    c('step', '가까운 곳에서 천천히 독립하기', { independence: 1, relation: 1 }, '본가 근처에 방을 얻어 하나씩 익혔어요.'),
+    { ...lock('support', '활동지원 받으며 혼자 살기', 'care', 4, '활동지원 시간이 부족해 혼자 살기 어려워요', { independence: 2, dream: 1 }, '필요한 도움을 받으며 내 집에서 살기 시작했어요.'), marks: ['alone'] },
+    { ...c('step', '가까운 곳에서 천천히 독립하기', { independence: 1, relation: 1 }, '본가 근처에 방을 얻어 하나씩 익혔어요.'), marks: ['alone'] },
     c('stay', '가족과 계속 살기', { relation: 1, independence: -1 }, '든든했지만 내 생활은 조금 줄었어요.'),
-  ]),
+  ], { unless: ['alone', 'together'] }),
   low('independence', 'old', 'care', 'kr-living', 'scene-hospital', '요양원 이야기', '가족 사이에서 요양원 이야기가 나오기 시작했어요.', [
     lock('home', '재가 돌봄으로 집에서 살기', 'care', 4, '집으로 오는 돌봄 서비스가 충분하지 않아요', { independence: 2, health: 1 }, '익숙한 집에서 돌봄을 받으며 지내기로 했어요.'),
     c('choose', '직접 둘러보고 고르기', { independence: 1 }, '몇 곳을 둘러보고 마음에 드는 곳을 내가 골랐어요.'),

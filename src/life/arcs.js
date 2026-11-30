@@ -1,8 +1,9 @@
 // Story arcs: multi-stage stories whose next scene depends on the path chosen before.
 // Pure functions over a life. Only starters enter the seed schedule; follow-ups are placed when their stage begins.
 import { STAGES } from './schedule.js';
-import { lifeTimeline } from './timeline.js';
+import { lifeTimeline, orderByHint } from './timeline.js';
 import { createRng } from '../engine/rng.js';
+import { marksOf, fits } from './marks.js';
 
 export const ARC_MAX_ACTIVE = 2;
 // As many extra scenes as can be due at once, so a due scene always shows in its own stage.
@@ -38,7 +39,9 @@ export function dueSteps(state, arcsById, stageId, scheduled = []) {
 
 /**
  * When a stage begins: due arc scenes take this stage's '삶의 순간' slots (standalone first, then starters, in seed order),
- * and the rest are added at the stage's end, so every due scene shows in its own stage.
+ * and the rest are added at the stage's end, so every due scene shows in its own stage. A scene tied to an age (`near`)
+ * takes the slot on its side of the onset (or comes just before the onset), and the stage is then ordered by age hints.
+ * In the onset's stage, scenes with no slot left come just before the onset, not in the crowded years after it.
  */
 export function placeArcs(life, stageId, { arcsById, eventById }) {
   if (life.arcStages.includes(stageId)) return life;
@@ -51,22 +54,48 @@ export function placeArcs(life, stageId, { arcsById, eventById }) {
   const starters = inStage.filter((j) => lifeAt(j) && isStarter(eventById(schedule[j])));
   const due = dueSteps(life.arcs, arcsById, stageId, schedule);
   const slots = [...standalone, ...starters];
-  const filled = Math.min(due.length, slots.length);
-  for (let k = 0; k < filled; k++) schedule[slots[k]] = due[k];
+  const near = (id) => eventById(id).near;
+  const onsetAt = schedule.findIndex((id) => eventById(id).kind === 'onset');
+  const split = onsetAt >= life.index && line[onsetAt]?.stage === stageId;
+  const onSide = (j, n) => !split || (j < onsetAt ? n <= life.profile.onsetAge + 1 : n >= life.profile.onsetAge - 2);
+  const beforeOnset = [];
+  const extra = [];
+  for (const id of [...due].sort((x, y) => (near(x) ?? Infinity) - (near(y) ?? Infinity))) {
+    const n = near(id);
+    if (n == null) {
+      // With no slot left, a story goes on in the years before a later onset, which are long and quiet, rather than right after it.
+      if (slots.length) schedule[slots.shift()] = id; else (split ? beforeOnset : extra).push(id);
+      continue;
+    }
+    const fitting = slots.filter((j) => onSide(j, n));
+    if (fitting.length) {
+      const j = fitting.reduce((x, k) => (Math.abs(line[k].age - n) < Math.abs(line[x].age - n) ? k : x));
+      schedule[j] = id;
+      slots.splice(slots.indexOf(j), 1);
+    } else if (split && n < life.profile.onsetAge) beforeOnset.push(id);
+    else extra.push(id);
+  }
   const last = inStage.length ? inStage[inStage.length - 1] : life.index - 1;
-  schedule.splice(last + 1, 0, ...due.slice(filled, filled + ARC_OVERFLOW));
-  return { ...life, schedule, arcStages: [...life.arcStages, stageId] };
+  schedule.splice(last + 1, 0, ...extra.slice(0, ARC_OVERFLOW));
+  if (beforeOnset.length) schedule.splice(onsetAt, 0, ...beforeOnset.slice(0, ARC_OVERFLOW));
+  return { ...life, schedule: orderByHint(life.profile, schedule, eventById, life.index), arcStages: [...life.arcStages, stageId] };
 }
 
 /**
- * A starter that comes up while two stories are running gives way to an unused standalone moment of its stage,
- * picked by the seed (so the same life swaps the same way). Starters wait until they actually come up.
+ * The scene that comes up gives way when it no longer fits this life: a story start while two stories are running,
+ * or a scene whose `unless` names a mark the life holds (src/life/marks.js). A '삶의 순간' gives way to an unused
+ * standalone moment of its stage, a society event to an unused society event of its stage, picked by the seed
+ * (so the same life gives way the same way). With nothing left to take its place, the scene is dropped.
  */
-export function swapStarter(life, { events, eventById }) {
+export function giveWay(life, { events, eventById }) {
   const ev = life.index < life.schedule.length ? eventById(life.schedule[life.index]) : null;
-  if (!isStarter(ev) || activeArcs(life.arcs).length < ARC_MAX_ACTIVE) return life;
-  const unused = events.filter((e) => e.kind === 'life' && !e.arc && e.stage === ev.stage
-    && (e.types.includes('all') || e.types.includes(life.profile.typeId)) && !life.schedule.includes(e.id));
+  if (!ev || !['life', 'society'].includes(ev.kind)) return life;
+  const marks = marksOf(life, eventById);
+  const busy = isStarter(ev) && activeArcs(life.arcs).length >= ARC_MAX_ACTIVE;
+  if (!busy && fits(ev, marks)) return life;
+  const forType = (e) => e.types.includes('all') || e.types.includes(life.profile.typeId);
+  const unused = events.filter((e) => e.kind === ev.kind && !e.arc && e.stage === ev.stage && forType(e)
+    && !e.when && !e.followsOnset && e.near == null && fits(e, marks) && !life.schedule.includes(e.id));
   const schedule = [...life.schedule];
   if (unused.length) {
     const rng = createRng(((life.profile.seed >>> 0) ^ Math.imul(life.index + 1, 2654435761)) >>> 0);

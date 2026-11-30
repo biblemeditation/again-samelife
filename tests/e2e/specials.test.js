@@ -19,6 +19,19 @@ async function outcome(page) {
   return page.textContent('.single__outcome');
 }
 
+test('a shared society event speaks in the person\'s own situation and words', async () => {
+  const game = await openGame(server, '?who=mobility&event=soc-middle-dinner&seed=1&timers=off');
+  const { page } = game;
+  try {
+    await page.waitForSelector('.scene--single');
+    assert.match(await page.textContent('.scene--single .lead'), /지하 1층/);
+    assert.ok(await page.getByRole('button', { name: /1층 식당을 제안하기/ }).count());
+    assert.deepEqual(game.errors, []);
+  } finally {
+    await game.close();
+  }
+});
+
 test('adapt sight teaches the screen reader', async () => {
   const game = await openGame(server, '?who=sight&event=adapt-sight&seed=4&timers=off');
   const { page } = game;

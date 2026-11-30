@@ -9,7 +9,7 @@ import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
 import { DOMAIN_LABELS } from '../../life/society.js';
-import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome, cappedGains } from '../../life/state.js';
+import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome, cappedGains, forType } from '../../life/state.js';
 import { settle } from '../../life/moments.js';
 import { replayPick } from '../../life/replay.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
@@ -156,7 +156,7 @@ export function playScene(ctx) {
     const at = lifeTimeline(run.profile, run.life.schedule, eventById)[run.life.index];
     const stage = STAGES.find((s) => s.id === at.stage);
     if (shownStage !== stage.id) { showTransition(stage); return; }
-    const event = eventById(at.eventId);
+    const event = forType(eventById(at.eventId), run.profile.typeId); // in this person's own words
     // Life 2: where society changed nothing, the same person makes the same choice — it goes by on its own.
     const again = lifeNo === 2 ? replayPick(event, run.life.society, previous) : null;
     if (again) { repeat(event, again); render(); return; }

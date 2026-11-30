@@ -6,7 +6,7 @@ import { drawProfile } from '../../life/schedule.js';
 import { DEFAULT_SOCIETY, DOMAINS } from '../../life/society.js';
 import { button } from '../../ui/widgets.js';
 import { runSpecial } from './specials.js';
-import { eventText, resolveEvent } from '../../life/state.js';
+import { eventText, resolveEvent, forType } from '../../life/state.js';
 import { COPY } from '../../content/copy.js';
 import { choiceButtons } from './choices.js';
 
@@ -15,9 +15,10 @@ const OPEN_SOCIETY = Object.fromEntries(DOMAINS.map((d) => [d, 5]));
 
 export function singleEventScene(ctx) {
   const { eventId, who, onset, society: societyParam } = ctx.params;
-  const event = eventById(eventId);
-  if (!event) { queueMicrotask(() => ctx.go('title')); return undefined; }
-  const profile = drawProfile(ctx.store.progress.seed, PROTAGONISTS, { who: who ?? event.types?.[0], onset });
+  const found = eventById(eventId);
+  if (!found) { queueMicrotask(() => ctx.go('title')); return undefined; }
+  const profile = drawProfile(ctx.store.progress.seed, PROTAGONISTS, { who: who ?? found.types?.[0], onset });
+  const event = forType(found, profile.typeId);
   const society = societyParam === 'open' ? { ...OPEN_SOCIETY } : { ...DEFAULT_SOCIETY };
   ctx.setTitle(event.title);
   const stage = h('div', { class: 'stack-lg' });

@@ -44,7 +44,9 @@ test('a later onset still leaves a life before it: the stage of the onset starts
     assert.ok(onset >= 1, `${profile.typeId}/${profile.onsetKey}: something happens before the onset in its stage`);
     assert.ok(stage.slice(0, onset).every((x) => x.age < profile.onsetAge));
     const start = profile.onsetStage === 'young' ? 20 : 35;
-    assert.ok(stage[0].age <= Math.ceil((start + profile.onsetAge) / 2), `first ${profile.onsetStage} event at ${stage[0].age}, onset ${profile.onsetAge}`);
+    // A scene tied to an age (Phase 4.2) keeps its age; anything else comes early in the years before the onset.
+    const first = stage[0];
+    assert.ok(first.age <= Math.ceil((start + profile.onsetAge) / 2) || eventById(first.eventId).near === first.age, `first ${profile.onsetStage} event at ${first.age}, onset ${profile.onsetAge}`);
   }
 });
 
@@ -64,5 +66,6 @@ test('in simulation, 지체 and 시각 lives meet closed doors as a social model
   const before = l1.reduce((n, l) => n + Math.max(0, l.history.findIndex((h) => h.kind === 'onset')) / l.history.length, 0) / l1.length;
   assert.ok(locked >= 6, `locked ${locked.toFixed(1)}`);
   assert.ok(closed >= 0.25 && closed <= 0.45, `closed ${closed.toFixed(2)}`);
-  assert.ok(before <= 0.32, `before onset ${before.toFixed(2)}`);
+  // 0.32 → 0.33 in Phase 4: a story scene with no slot left goes on before a later onset instead of crowding the years after it (docs/decisions.md).
+  assert.ok(before <= 0.33, `before onset ${before.toFixed(3)}`);
 });
