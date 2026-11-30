@@ -51,6 +51,27 @@ export const COPY = {
       high: { health: '건강이 아주 좋아요', relation: '관계가 아주 좋아요', independence: '자립이 아주 높아요', dream: '꿈이 아주 커요' },
     },
     driftTitle: '지난 시간 동안',
+    // 이 시기의 물음 (Phase 5.3): a direction for each time of life instead of an ending forecast.
+    questionLabel: '이 시기의 물음',
+    stageQuestion: {
+      child: '어디서, 누구와 함께 자랄 수 있을까?',
+      school: '집 앞 학교에서 친구들과 함께 배울 수 있을까?',
+      teen: '하고 싶은 일을 마음껏 꿈꿀 수 있을까?',
+      young: '일을 구하고, 가고 싶은 곳에 혼자 갈 수 있을까?',
+      middle: '일과 생활을 내 방식대로 이어 갈 수 있을까?',
+      old: '살던 곳에서 필요한 도움을 받으며 나이 들 수 있을까?',
+    },
+    answerLabel: (stage) => `지난 ${stage}의 답`,
+    answerLine: (closed, opened) => {
+      if (!closed && !opened) return '문 앞에 설 일이 많지 않았어요.';
+      const verdict = closed > opened ? '닫힌 문이 더 많았어요.' : '열린 문이 길을 넓혀 줬어요.';
+      return `닫힌 문 ${closed}개 · 열린 문 ${opened}개. ${verdict}`;
+    },
+    // 짐작하고 확인하기 (Phase 5.6): no right or wrong, only the real figure.
+    guessLabel: '먼저 짐작해 보세요',
+    guessSkip: '바로 볼게요',
+    guessReveal: (label) => `내 짐작: ${label}. 실제 숫자는 이래요.`,
+    guessSkipped: '실제 숫자는 이래요.',
     arcEyebrow: (title, step, of) => `이야기 · ${title} (${step}/${of})`,
     arcNextStage: { school: '학교에 들어가면', teen: '청소년이 되면', young: '청년이 되면', middle: '중년이 되면', old: '노년이 되면' },
     arcNext: (title, when) => `${title} 이야기는 ${when} 이어져요.`,
@@ -109,6 +130,13 @@ export const COPY = {
     oxWrong: '많은 사람이 그렇게 생각해요. 그래서 이 삶을 준비했어요.',
     gallery: '엔딩 도감',
     unseen: '아직 만나지 못한 엔딩',
+    record: '기록장',
+    recordNote: '이 기기에만 저장돼요.',
+    recordEndings: (n, total) => `모은 엔딩 ${n}/${total}`,
+    recordMet: (n, total) => `만난 사람 ${n}/${total}`,
+    recordStories: (n, total) => `이야기 결말 ${n}/${total}`,
+    recordDoors: (n, total) => `열어 본 문 ${n}/${total}`,
+    unmet: '아직 만나지 못한 사람',
     outcomeWord: { success: '해냈어요', fail: '막혔어요', skip: '넘겼어요' },
     toSociety: '사회 바꾸기',
     stories: '내 삶의 이야기들',
@@ -148,6 +176,13 @@ export const COPY = {
     stillClosed: (parts) => `아직 닫혀 있는 문: ${parts}`,
     unmet: (n) => `${n}개는 이번 삶에서 그 순간이 오지 않았어요.`,
     closingSame: '그 사람은 그대로였습니다. 세상은 아직 이 사람의 문까지 바뀌지 않았습니다.',
+    discussTitle: '생각 나누기 (수업·모임용)',
+    discussNote: '정답은 없어요. 답은 어디에도 저장하지 않아요.',
+    discuss: [
+      '두 삶에서 이 사람은 무엇이 달라졌나요? 그 차이를 만든 것은 무엇이었나요?',
+      '내 주변(학교, 일터, 동네)에서 오늘 본 것과 같은 문턱을 본 적이 있나요?',
+      '그 문턱을 낮추려면 누가 무엇을 바꿔야 할까요? 나는 무엇을 할 수 있을까요?',
+    ],
     retry: '사회만 다시 바꿔 보기',
     retryHint: '첫 삶은 그대로 두고, 정책만 다시 골라 두 번째 삶을 살아요.',
     other: '다른 사람의 삶 살아 보기',

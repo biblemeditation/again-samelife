@@ -58,6 +58,8 @@ test('an everyday choice shows its result on the next screen; the glimpse comes 
       if (await page.locator('.scene--ending').count()) break;
       const p = await phase(page);
       if (p === 'event' && (await page.locator('.life-event__remember').count())) remembered = (await page.textContent('.life-event h2')).trim();
+      // A fact to guess first (Phase 5.6): see it straight away.
+      if (p === 'outcome' && (await page.locator('.guess').count())) await page.getByRole('button', { name: '바로 볼게요' }).click();
       if (p === 'transition' || p === 'outcome' || p === 'recap') { await next(page).click(); continue; }
       if (p === 'special') { await page.getByRole('button', { name: '이 장면 건너뛰기' }).click(); continue; }
       const kind = await page.textContent('.life-event .eyebrow');
@@ -94,6 +96,8 @@ test('나만의 방법 has one heading, and on a phone the society panel folds t
     for (let i = 0; i < 120; i++) {
       const p = await phase(page);
       if (p === 'special') break;
+      // A fact to guess first (Phase 5.6): see it straight away.
+      if (p === 'outcome' && (await page.locator('.guess').count())) await page.getByRole('button', { name: '바로 볼게요' }).click();
       if (p === 'transition' || p === 'outcome' || p === 'recap') await next(page).click();
       else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
     }

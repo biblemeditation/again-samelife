@@ -38,6 +38,14 @@ async function playOne({ who, seed, strategy }, server, shots) {
       if (await page.locator('.scene--ending, .scene--final').count()) return;
       const phase = await page.getAttribute('.life-main', 'data-phase');
       const head = await text(page, '.life-head__when');
+      if (phase === 'outcome' && (await page.locator('.guess').count())) {
+        // 짐작하고 확인하기: guess like the strategy picks (first, last or random); 'curious' guesses too.
+        const opts = page.locator('.guess__options .btn--secondary');
+        const n = await opts.count();
+        const at = strategy === 'first' ? 0 : strategy === 'last' ? n - 1 : Math.floor(rnd() * n);
+        log.push({ life: lifeNo, phase: 'guess', head, text: await text(page, '.guess') });
+        await click(opts.nth(at));
+      }
       if (phase === 'transition' || phase === 'outcome' || phase === 'recap') {
         log.push({ life: lifeNo, phase, head, text: await text(page, '.life-main') });
         await shot(`${phase}-l${lifeNo}`);

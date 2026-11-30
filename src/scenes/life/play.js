@@ -12,6 +12,7 @@ import { DOMAIN_LABELS } from '../../life/society.js';
 import { isOver, resolveEvent, applyChoice, applySpecialResult, eventText, skipOutcome, cappedGains, forType, outcomeNeedsScreen } from '../../life/state.js';
 import { settle } from '../../life/moments.js';
 import { replayPick } from '../../life/replay.js';
+import { stageDoors } from '../../life/endings.js';
 import { getRun, lifeTimeline, portraitKey } from '../../run.js';
 import { button, narration, factCard, skipButton } from '../../ui/widgets.js';
 import { societyMeters, whyDetails } from './society-view.js';
@@ -88,6 +89,7 @@ export function playScene(ctx) {
   let specialCleanup = null;
   let pendingDrift = null;
   let replayed = []; // life 2: moments repeated on their own since the last stage card
+  let guessesLeft = 3; // 짐작하고 확인하기: at most three times in a life (spec Phase 5.6)
   let pendingAfter = null; // a result with nothing new to read: shown on top of the next screen instead of its own (fewer clicks)
 
   ctx.setTitle(`${person.name} 씨의 ${L.lifeName[lifeNo]}`);
@@ -211,11 +213,17 @@ export function playScene(ctx) {
     const repeatedCount = replayed.length;
     const recap = recapBlock();
     const intro = lifeNo === 2 && stage.id === STAGES[0].id ? h('p', { class: 'life-transition__note', text: L.replayIntro }) : null;
+    // 이 시기의 물음, and how the time just past answered its own (spec Phase 5.3).
+    const k = STAGES.findIndex((s) => s.id === stage.id);
+    const past = k > 0 ? STAGES[k - 1] : null;
+    const doors = past ? stageDoors(run.life, past.id, eventById) : null;
     const after = takeAfter();
     main.replaceChildren(after?.el ?? '', h('div', { class: 'life-transition panel stack' },
       h('p', { class: 'life-transition__age', 'aria-hidden': 'true', text: `${stage.age}세` }),
       h('h2', { class: 'h2', text: `${L.stageIntro[stage.id]} · ${stage.age}세` }),
       h('p', { class: 'lead', text: L.stageLine[stage.id] }),
+      doors ? h('p', { class: 'life-transition__answer' }, h('strong', { text: `${L.answerLabel(past.label)}: ` }), L.answerLine(doors.closed, doors.opened)) : null,
+      h('p', { class: 'life-transition__question' }, h('strong', { text: `${L.questionLabel} · ` }), L.stageQuestion[stage.id]),
       intro,
       recap,
       drift ? h('div', { class: 'drift stack' },
@@ -347,10 +355,28 @@ export function playScene(ctx) {
     main.dataset.phase = 'outcome';
     const parts = outcomeParts(event, before, { skipped });
     const fact = event.factId ? FACTS[event.factId] : null;
-    slot.replaceChildren(h('div', { class: 'life-outcome panel stack' },
-      ...parts.nodes,
-      fact ? factCard(fact) : null,
-      h('div', { class: 'actions' }, button(L.continue, render))));
+    const done = h('div', { class: 'actions' }, button(L.continue, render));
+    // 짐작하고 확인하기: guess the figure first, then the real one, with no right or wrong (spec Phase 5.6).
+    // Not after a special: the big day already was the experience.
+    const guess = fact?.guess && guessesLeft > 0 && !SPECIAL_KINDS.includes(event.kind) ? fact.guess : null;
+    let tail = [fact ? factCard(fact) : null, done];
+    if (guess) {
+      guessesLeft -= 1;
+      const reveal = h('p', { class: 'guess__reveal' });
+      const show = (label) => {
+        reveal.textContent = label ? L.guessReveal(label) : L.guessSkipped;
+        panel.replaceWith(reveal, factCard(fact), done);
+        focusIn(reveal);
+      };
+      const panel = h('div', { class: 'guess stack', role: 'group', 'aria-labelledby': 'guess-q' },
+        h('p', { class: 'eyebrow', text: L.guessLabel }),
+        h('p', { id: 'guess-q', class: 'guess__q', text: guess.question }),
+        h('div', { class: 'actions guess__options' },
+          ...guess.options.map((o) => button(o, () => show(o), { variant: 'secondary' })),
+          button(L.guessSkip, () => show(null), { variant: 'ghost' })));
+      tail = [panel];
+    }
+    slot.replaceChildren(h('div', { class: 'life-outcome panel stack' }, ...parts.nodes, ...tail));
     gauges.update(run.life.gauges, before.gauges, { motion: motion() });
     if (parts.spoken) ctx.announce(parts.spoken);
     focusIn(parts.nodes[0]);
