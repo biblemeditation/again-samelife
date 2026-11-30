@@ -64,8 +64,11 @@ export function chooser(style, rng) {
   };
 }
 
-/** Lives a life. `replay` (life 1) makes life 2 repeat the same choice for the same event whenever it is open. */
-export function live(profile, schedule, society, rng, replay = null, style = 'random') {
+/**
+ * Lives a life. `replay` (life 1) makes life 2 repeat the same choice for the same event whenever it is open.
+ * With `newDoors`, a door that life 1 found closed and that is open now is taken instead (a player who sees it open).
+ */
+export function live(profile, schedule, society, rng, replay = null, style = 'random', { newDoors = false } = {}) {
   const pickFor = typeof style === 'function' ? style : chooser(style, rng);
   let life = newLife(profile, schedule, society);
   for (;;) {
@@ -79,8 +82,9 @@ export function live(profile, schedule, society, rng, replay = null, style = 'ra
       continue;
     }
     const open = resolveEvent(ev, society).choices.filter((c) => c.open);
-    const before = replay?.history.find((h) => h.eventId === ev.id)?.choiceId;
-    const pick = open.find((c) => c.choice.id === before) ?? pickFor(ev, open, society, life);
+    const past = replay?.history.find((h) => h.eventId === ev.id);
+    const door = newDoors && past ? open.find((c) => (past.locked ?? []).includes(c.choice.id)) : null;
+    const pick = door ?? open.find((c) => c.choice.id === past?.choiceId) ?? pickFor(ev, open, society, life);
     life = applyChoice(life, pick.choice.id, eventById);
   }
   return life;
@@ -100,13 +104,13 @@ export function randomPolicies(seed, policies = LIFE.policies, budget = 5) {
 }
 
 /** People 1..n: life 1 in today's society, life 2 with `policies(profile, seed)` replaying life 1's choices. */
-export function simulatePeople(n, { style = 'random', policies = (profile) => PICKS[profile.typeId] } = {}) {
+export function simulatePeople(n, { style = 'random', policies = (profile) => PICKS[profile.typeId], newDoors = false } = {}) {
   const rows = [];
   for (let seed = 1; seed <= n; seed++) {
     const profile = drawProfile(seed, LIFE.protagonists);
     const schedule = buildSchedule(profile, LIFE.events, seed);
     const first = live(profile, schedule, DEFAULT_SOCIETY, createRng(seed * 7 + 1), null, style);
-    const second = live(profile, schedule, applyPolicies(DEFAULT_SOCIETY, policies(profile, seed), LIFE.policies), createRng(seed * 7 + 2), first, style);
+    const second = live(profile, schedule, applyPolicies(DEFAULT_SOCIETY, policies(profile, seed), LIFE.policies), createRng(seed * 7 + 2), first, style, { newDoors });
     rows.push({ seed, type: profile.typeId, profile, lives: [first, second], endings: [endingFor(first, LIFE.endings).id, endingFor(second, LIFE.endings).id] });
   }
   return rows;

@@ -59,7 +59,8 @@ test('a moment after the last event delays the end', () => {
 
 test('drift clamps and records the real change', () => {
   const { life, lines } = applyDrift(lifeWith(['s1'], { health: 0, relation: 5, independence: 5, dream: 9 }), 'school', SOCIETY, DRIFT_RULES);
-  assert.deepEqual(lines.map((l) => [l.id, l.effects]), [['health-low', { dream: -1 }], ['dream-strain', {}]]);
+  // Rest lifts health to 1, then the strain of a big dream takes it back (Phase 5b); each line records what really moved.
+  assert.deepEqual(lines.map((l) => [l.id, l.effects]), [['health-low', { health: 1, dream: -1 }], ['dream-strain', { health: -1 }]]);
   assert.equal(life.gauges.health, 0);
   assert.equal(life.gauges.dream, 8);
   assert.equal(life.shifts[0].stage, 'school');
@@ -75,11 +76,11 @@ test('drift caps at two lines and honours 돌봄', () => {
   const g = { health: 2, relation: 9, independence: 9, dream: 5 };
   const closed = applyDrift(lifeWith(['s1'], g), 'school', SOCIETY, DRIFT_RULES);
   assert.deepEqual(closed.lines.map((l) => l.id), ['relation-high', 'health-low']);
-  assert.deepEqual(closed.lines[1].effects, { dream: -1 });
+  assert.deepEqual(closed.lines[1].effects, { health: 1, dream: -1 });
   const open = applyDrift(lifeWith(['s1'], g, 0, { ...SOCIETY, care: 4 }), 'school', { ...SOCIETY, care: 4 }, DRIFT_RULES);
   assert.deepEqual(open.lines.map((l) => l.id), ['relation-high', 'health-low']);
-  assert.equal(open.lines[1].text, '활동지원 덕분에 하고 싶은 일을 이어 갔어요.');
-  assert.deepEqual(open.lines[1].effects, {});
+  assert.equal(open.lines[1].text, '활동지원 덕분에 쉬면서도 하고 싶은 일을 이어 갔어요.');
+  assert.deepEqual(open.lines[1].effects, { health: 1 });
   assert.equal(open.life.gauges.dream, 5);
 });
 

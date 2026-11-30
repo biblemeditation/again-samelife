@@ -2,6 +2,12 @@
 import { clampLevel } from './society.js';
 import { forType } from './state.js';
 
+/** The ending's words for this life: an ending can say something else once some doors opened (`summaryOpened`). */
+export function summaryFor(ending, life) {
+  const opened = (life.history ?? []).reduce((n, h) => n + (h.opened?.length ?? 0), 0);
+  return ending.summaryOpened && opened >= 1 ? ending.summaryOpened : ending.summary;
+}
+
 export function endingFor(life, endings) {
   return endings.find((e) => !e.when || e.when(life.gauges, life.flags, life)) ?? endings[endings.length - 1];
 }

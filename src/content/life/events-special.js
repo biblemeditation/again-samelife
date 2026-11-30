@@ -4,7 +4,7 @@ const c = (id, label, effects, result) => ({ id, label, effects, result });
 const OUTCOMES_ADAPT = { success: { effects: { independence: 1, dream: 1 }, result: '나만의 방법이 생겼어요. 익숙해지니 할 수 있는 일이 늘었어요.' }, fail: { effects: {}, result: '' }, skip: { effects: {}, result: '' } };
 const big = (id, type, special, domain, factId, art, title, text, success, fail) => ({
   id, stage: 'any', kind: 'big', types: [type], special, domain, factId, art, title, text,
-  outcomes: { success: { effects: { independence: 2, dream: 1 }, result: success }, fail: { effects: { independence: -1, dream: -1 }, result: fail }, skip: { effects: {}, result: '' } },
+  outcomes: { success: { effects: { independence: 1, dream: 1, health: 1 }, result: success }, fail: { effects: { independence: -1, dream: -1 }, result: fail }, skip: { effects: {}, result: '' } },
 });
 
 export const SPECIAL_EVENTS = [

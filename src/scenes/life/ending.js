@@ -6,7 +6,7 @@ import { EVENTS, eventById } from '../../content/life/index.js';
 import { ENDINGS } from '../../content/life/endings.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { STAGES } from '../../life/schedule.js';
-import { endingFor, closedDoors, openDoors } from '../../life/endings.js';
+import { endingFor, closedDoors, openDoors, summaryFor } from '../../life/endings.js';
 import { arcStories } from '../../life/arcs.js';
 import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { getRun, lifeTimeline } from '../../run.js';
@@ -102,7 +102,7 @@ export function endingScene(ctx) {
       h('div', { class: 'stack' },
         h('p', { class: 'eyebrow', text: `${C.eyebrow} · ${person.name}` }),
         h('h2', { class: 'display', text: ending.name }),
-        h('p', { class: 'lead', text: ending.summary }))),
+        h('p', { class: 'lead', text: summaryFor(ending, life) }))),
     h('div', { class: 'ending-grid' },
       h('section', { class: 'panel stack', 'aria-labelledby': 'recap-title' },
         h('h3', { id: 'recap-title', class: 'h3', text: C.recap }),

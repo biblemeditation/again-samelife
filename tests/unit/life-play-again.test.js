@@ -1,0 +1,62 @@
+// Phase 5b: a life that is worth living again — health can recover, and the second life does not end the same way for most.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { LIFE } from '../../src/content/life/index.js';
+import { DRIFT_RULES } from '../../src/content/life/drift.js';
+import { applyDrift } from '../../src/life/moments.js';
+import { summaryFor } from '../../src/life/endings.js';
+import { simulatePeople } from '../support/simulate.js';
+
+const ROWS = simulatePeople(800);
+const TYPES = ['mobility', 'sight', 'hearing', 'develop'];
+const life = (gauges) => ({ gauges, driftStages: [], shifts: [] });
+const SOCIETY = { education: 2, work: 2, mobility: 2, info: 2, care: 2 };
+
+test('when health is low, the next stage brings rest: health back at the cost of a plan, or without the cost where 돌봄 is open', () => {
+  const g = { health: 4, relation: 5, independence: 5, dream: 5 };
+  const today = applyDrift(life(g), 'young', SOCIETY, DRIFT_RULES);
+  assert.equal(today.life.gauges.health, 5);
+  assert.equal(today.life.gauges.dream, 4);
+  const open = applyDrift(life(g), 'young', { ...SOCIETY, care: 4 }, DRIFT_RULES);
+  assert.equal(open.life.gauges.health, 5);
+  assert.equal(open.life.gauges.dream, 5);
+  assert.notEqual(today.lines[0].text, open.lines[0].text);
+});
+
+test('in simulation, health ends near the middle, not near the bottom, in both lives', () => {
+  for (const type of TYPES) for (const k of [0, 1]) {
+    const rows = ROWS.filter((r) => r.type === type);
+    const mean = rows.reduce((n, r) => n + r.lives[k].gauges.health, 0) / rows.length;
+    assert.ok(mean >= 4.5, `${type} life ${k + 1}: health ${mean.toFixed(1)}`);
+  }
+});
+
+test('the second life does not end the same way for most people of a type, and 단단한 일상 can be reached', () => {
+  for (const type of TYPES) {
+    const ends = ROWS.filter((r) => r.type === type).map((r) => r.endings[1]);
+    const counts = {};
+    for (const id of ends) counts[id] = (counts[id] ?? 0) + 1;
+    const [topId, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    assert.ok(n / ends.length <= 0.5, `${type}: ${topId} ${(n / ends.length).toFixed(2)}`);
+  }
+  const steady = ROWS.filter((r) => r.endings[1] === 'steady').length / ROWS.length;
+  assert.ok(steady >= 0.04, `steady ${steady.toFixed(3)}`);
+});
+
+test('help at work eases the strain: a work door gives health, not 자립', () => {
+  for (const e of LIFE.events) for (const c of e.choices ?? []) {
+    if (c.requires?.domain !== 'work') continue;
+    assert.ok(!(c.effects?.independence > 0), `${e.id}.${c.id}`);
+  }
+});
+
+test('문이 닫혔던 삶 speaks differently when some doors did open', () => {
+  const closed = LIFE.endings.find((e) => e.id === 'closed');
+  const none = { history: [{ eventId: 'x', locked: ['a', 'b', 'c'], opened: [] }] };
+  const some = { history: [{ eventId: 'x', locked: ['a', 'b', 'c'], opened: ['d'] }] };
+  assert.equal(summaryFor(closed, none), closed.summary);
+  assert.notEqual(summaryFor(closed, some), closed.summary);
+  assert.match(summaryFor(closed, some), /열린 문도/);
+  const dream = LIFE.endings.find((e) => e.id === 'dream');
+  assert.equal(summaryFor(dream, some), dream.summary);
+});
