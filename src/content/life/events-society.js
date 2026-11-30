@@ -6,6 +6,43 @@ const lv = (id, label, low, high) => ({ id, label, byLevel: { low: { effects: lo
 const lock = (id, label, domain, min, locked, effects, result) => ({ id, label, requires: { domain, min }, locked, effects, result });
 const EARLY = ['sight', 'hearing', 'develop'];
 
+/**
+ * The shared middle- and old-age events in each person's own situation (src/life/state.js forType).
+ * Only the words change: the doors, their locks and what each choice does stay the same for everyone.
+ */
+const OWN = {
+  support: {
+    sight: { text: '활동지원 시간이 줄었다는 통지를 받아요. 장 보기와 우편물 읽기를 함께하던 시간이에요.' },
+    hearing: { text: '활동지원 시간이 줄었다는 통지를 받아요. 병원과 관공서에 함께 가 주던 시간이에요.', labels: { voice: '농인 단체와 함께 목소리 내기' } },
+    mobility: { text: '활동지원 시간이 줄었다는 통지를 받아요. 아침에 일어나 출근 준비를 함께하던 시간이에요.' },
+    develop: { text: '활동지원 시간이 줄었다는 통지를 받아요. 은행 일과 병원 예약을 함께하던 시간이에요.', labels: { voice: '자기권리옹호 모임과 함께 목소리 내기' } },
+  },
+  promotion: {
+    sight: { text: '승진 심사에서 "화면을 보기 어려운데 팀장은 힘들지 않겠어요?"라는 말이 들려요.', labels: { accommodation: '화면 읽기 프로그램과 자료 지원 요청하기' } },
+    hearing: { text: '승진 심사에서 "회의가 많은데 팀장은 힘들지 않겠어요?"라는 말이 들려요.', labels: { accommodation: '회의 문자통역 지원 요청하기' } },
+    mobility: { text: '승진 심사에서 "현장에 자주 나가야 하는데 팀장은 힘들지 않겠어요?"라는 말이 들려요.', labels: { accommodation: '휠체어로 갈 수 있는 회의실과 출장 지원 요청하기' } },
+    develop: { text: '승진 심사에서 "일이 복잡해지는데 팀장은 힘들지 않겠어요?"라는 말이 들려요.', labels: { accommodation: '쉬운 업무 안내서와 직무 지도 요청하기' } },
+  },
+  dinner: {
+    sight: { text: '회식 장소가 정해졌어요. 조명이 어둡고, 메뉴는 벽에 붙은 작은 글씨뿐인 곳이에요.', labels: { list: '메뉴를 미리 받아 볼 수 있는 식당 목록 만들기' } },
+    hearing: { text: '회식 장소가 정해졌어요. 음악 소리가 커서 입 모양도 대화도 따라가기 어려운 곳이에요.', labels: { list: '조용히 대화할 수 있는 식당 목록 만들기' } },
+    mobility: { text: '회식 장소가 정해졌어요. 지하 1층, 엘리베이터 없이 계단만 있는 곳이에요.', labels: { suggest: '1층 식당을 제안하기', list: '휠체어로 갈 수 있는 식당 목록 만들기' } },
+    develop: { text: '회식 장소가 정해졌어요. 시끄럽고 북적이고, 메뉴판이 어려운 말로 가득한 곳이에요.', labels: { list: '그림 메뉴가 있는 식당 목록 만들기' } },
+  },
+  checkup: {
+    sight: { text: '건강검진 안내문은 작은 글씨뿐이고, 검사실마다 위치를 찾기 어려워요.', labels: { family: '가족과 함께 검사실 다니기' } },
+    hearing: { text: '건강검진 대기실에서는 이름을 소리로만 불러요. 검사 안내도 말로만 해요.' },
+    mobility: { text: '건강검진 기계에 휠체어에서 옮겨 오르기 어려워요. 탈의실도 좁아요.' },
+    develop: { text: '건강검진 안내가 어려운 말로 빠르게 지나가요. 다음에 무엇을 해야 할지 헷갈려요.' },
+  },
+  alone: {
+    sight: { text: '혼자 사는 집. 밤늦게 약 이름을 확인하거나 도움이 필요할 때 부를 곳이 마땅치 않아요.' },
+    hearing: { text: '혼자 사는 집. 초인종도 화재 경보도 소리로만 울려요. 도움이 필요할 때 부를 곳이 마땅치 않아요.', labels: { neighbors: '이웃과 문자 연락망 만들기' } },
+    mobility: { text: '혼자 사는 집. 밤늦게 침대에서 휠체어로 옮겨 앉다 넘어지면 부를 곳이 마땅치 않아요.', labels: { service: '방문 돌봄 서비스 신청하기' } },
+    develop: { text: '혼자 사는 집. 낯선 고지서나 전화가 오면 물어볼 곳이 마땅치 않아요.' },
+  },
+};
+
 export const SOCIETY_EVENTS = [
   // ── 어린 시절 ──
   ev('soc-child-kindergarten', 'child', EARLY, 'education', 'kr-special-ed', 'scene-school', '유치원 입학 상담',
@@ -15,7 +52,7 @@ export const SOCIETY_EVENTS = [
         [{ relation: 1 }, '두 번째 유치원이 보조 교사를 붙여 줬어요. 친구들과 같은 반이 됐어요.']),
       lock('support', '통합 지원 인력 요청하기', 'education', 4, '이 지역엔 통합 지원 인력이 모자라요', { relation: 1, independence: 1 }, '선생님 한 분이 곁에서 도와줬어요. 친구들 사이에서 놀며 배웠어요.'),
       open('home', '집에서 지내기', { relation: -1, health: 1 }, '집에서 가족과 지냈지만, 또래 친구를 만날 기회는 적었어요.'),
-    ]),
+    ], { near: 5 }),
   ev('soc-child-therapy', 'child', EARLY, 'care', 'kr-income', 'scene-hospital', '먼 치료실',
     '재활 치료를 받아야 해요. 치료실은 버스로 한 시간 거리예요.', [
       lv('go', '꾸준히 다니기',
@@ -32,7 +69,7 @@ export const SOCIETY_EVENTS = [
         [{ relation: 1, dream: 1 }, '보조 교사와 함께 친구들 사이에서 배웠어요.']),
       open('special', '조금 멀어도 특수학교', { independence: 1, health: -1 }, '통학 버스로 한 시간씩 다녔어요. 나를 잘 아는 선생님들이 있었어요.'),
       lock('wish', '원하는 학교에 바로 배치받기', 'education', 4, '희망한 학교에 자리가 없대요', { dream: 1, relation: 1 }, '원하던 학교에 다니며 좋아하는 과목을 찾았어요.'),
-    ]),
+    ], { near: 8 }),
   ev('soc-school-textbook', 'school', ['sight'], 'info', 'braille-literacy', 'scene-school', '작은 글씨 교과서',
     '새 교과서를 받았는데 글씨가 너무 작아요.', [
       lock('large', '확대 교과서·전자 교과서 받기', 'info', 3, '확대 교과서가 학기 중간에야 도착한대요', { dream: 1, independence: 1 }, '첫날부터 친구들과 같은 쪽을 펼쳤어요.'),
@@ -65,7 +102,7 @@ export const SOCIETY_EVENTS = [
       lv('skip', '가지 않기',
         [{ relation: -1 }, '친구들의 여행 사진을 보며 혼자 하루를 보냈어요.'],
         [{ relation: -1, independence: 1 }, '가지 않기로 직접 정했어요. 대신 친구들과 다른 날 놀러 갔어요.']),
-    ]),
+    ], { near: 16 }),
   ev('soc-teen-career', 'teen', EARLY, 'education', 'kr-employment', 'scene-school', '진로 상담',
     '진로 상담 선생님이 "현실적인 직업"만 권해요.', [
       lv('say', '하고 싶은 일 말하기',
@@ -73,7 +110,7 @@ export const SOCIETY_EVENTS = [
         [{ dream: 2 }, '선생님이 필요한 지원을 함께 찾아 줬어요.']),
       open('follow', '권하는 대로 하기', { dream: -1, health: 1 }, '무난한 길을 골랐어요. 마음 한쪽이 허전했어요.'),
       lock('experience', '직업 체험 프로그램 참여', 'education', 4, '장애학생을 위한 체험 자리가 없대요', { dream: 1, independence: 1 }, '하고 싶던 일의 현장을 직접 봤어요.'),
-    ]),
+    ], { near: 17 }),
   // ── 청년: 유형별 ──
   ev('soc-young-interview-mobility', 'young', ['mobility'], 'work', 'kr-employment', 'scene-office', '면접 날',
     '면접 장소가 엘리베이터 없는 건물 3층이에요.', [
@@ -147,7 +184,7 @@ export const SOCIETY_EVENTS = [
         [{ independence: 1 }, '내 생활에 맞게 시간이 다시 조정됐어요.']),
       open('family', '가족에게 부탁하기', { relation: -1, independence: -1 }, '가족이 시간을 쪼개 도왔어요. 모두 지쳐 갔어요.'),
       open('voice', '자조모임과 함께 목소리 내기', { relation: 1, health: -1 }, '같은 처지의 사람들과 의견서를 냈어요. 모임을 꾸리느라 몸은 고단했어요.', ['advocate']),
-    ]),
+    ], { byType: OWN.support }),
   ev('soc-middle-promotion', 'middle', ['all'], 'work', 'kr-quota', 'scene-office', '승진 심사',
     '승진 심사에서 "팀장은 힘들지 않겠어요?"라는 말이 들려요.', [
       lv('prove', '실적으로 보여 주기',
@@ -155,7 +192,7 @@ export const SOCIETY_EVENTS = [
         [{ dream: 2 }, '실적대로 평가받아 팀장이 됐어요.']),
       lock('accommodation', '합리적 편의 제공 요청하기', 'work', 4, '회사에 편의 제공 기준이 없어요', { dream: 1, independence: 1 }, '필요한 지원을 받으며 팀을 이끌었어요.'),
       open('report', '인권위에 진정하기', { relation: 1, health: -1 }, '오래 걸렸지만, 회사가 기준을 바꾸기로 했어요.', ['advocate']),
-    ]),
+    ], { unless: ['lead'], byType: OWN.promotion }),
   ev('soc-middle-dinner', 'middle', ['all'], 'mobility', 'kr-transit-discrimination', 'scene-cafe', '회식 장소',
     '회식 장소가 정해졌어요. 계단, 시끄러운 소리, 어려운 메뉴판… 나에겐 쉽지 않은 곳이에요.', [
       lv('suggest', '다른 곳을 제안하기',
@@ -163,7 +200,7 @@ export const SOCIETY_EVENTS = [
         [{ relation: 1 }, '팀이 모두 갈 수 있는 곳으로 바꿨어요.']),
       open('skip', '이번엔 빠지기', { relation: -1, health: 1 }, '집에서 쉬었지만, 다음 날 대화에 끼기 어려웠어요.'),
       open('list', '모두가 갈 수 있는 맛집 목록 만들기', { relation: 1, dream: -1 }, '주말을 들여 목록을 만들었어요. 하려던 일은 미뤘지만, 목록이 회사 게시판에 올라갔어요.', ['advocate']),
-    ]),
+    ], { byType: OWN.dinner }),
   // ── 노년: 모두 ──
   ev('soc-old-checkup', 'old', ['all'], 'care', 'who-early-death', 'scene-hospital', '건강검진',
     '건강검진 기계에 오르기 어렵고, 안내도 알아듣기 힘들어요.', [
@@ -172,13 +209,13 @@ export const SOCIETY_EVENTS = [
       lv('family', '가족과 함께 가기',
         [{ health: 1, relation: -1 }, '가족이 하루 휴가를 냈어요. 미안한 마음이 컸어요.'],
         [{ health: 1, relation: 1 }, '병원 동행 서비스와 가족이 함께해 줬어요.']),
-    ]),
+    ], { byType: OWN.checkup }),
   ev('soc-old-alone', 'old', ['all'], 'care', 'kr-living', 'scene-home', '혼자 사는 집',
-    '혼자 사는 집. 도움이 필요할 때 부를 사람이 마땅치 않아요.', [
+    '혼자 사는 집. 밤늦게 도움이 필요할 때 부를 곳이 마땅치 않아요.', [
       lv('service', '돌봄 서비스 신청하기',
         [{ independence: -1 }, '대기자가 많아 반년을 기다렸어요.'],
         [{ independence: 1, health: 1 }, '정해진 시간에 와 주는 돌봄 덕분에 집에서 계속 살았어요.']),
       open('neighbors', '이웃과 연락망 만들기', { relation: 1 }, '옆집과 아침 인사 문자를 주고받았어요.'),
       lock('center', '자립생활센터 프로그램 참여', 'care', 3, '근처 센터 정원이 다 찼어요', { independence: 1, relation: 1 }, '새 친구들과 일주일에 두 번 모였어요.'),
-    ]),
+    ], { unless: ['together'], byType: OWN.alone }),
 ];

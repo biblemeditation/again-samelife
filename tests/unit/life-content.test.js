@@ -8,7 +8,8 @@ import { validateLifeContent } from '../../src/content/life/validate.js';
 import { FACTS } from '../../src/content/facts.js';
 import { findForbiddenTerms } from '../../src/content/validate.js';
 import { DOMAINS } from '../../src/life/society.js';
-import { STAGES, STAGE_TARGET, drawProfile, buildSchedule, PRE_ONSET_TARGET } from '../../src/life/schedule.js';
+import { STAGES, drawProfile, buildSchedule, stageTargets } from '../../src/life/schedule.js';
+import { stageOf } from '../../src/life/timeline.js';
 import { resolveEvent } from '../../src/life/state.js';
 
 const uniform = (level) => Object.fromEntries(DOMAINS.map((d) => [d, level]));
@@ -86,14 +87,11 @@ test('every protagonist schedule over 200 seeds meets targets', () => {
       const count = {};
       for (const id of sched) {
         const e = eventById(id);
-        const st = e.stage === 'any' ? (e.kind === 'adapt' ? prof.adaptStage : prof.bigStage) : e.stage;
+        const st = stageOf(e, prof);
         count[st] = (count[st] ?? 0) + 1;
       }
-      // Before an adult onset the stages are shorter (spec Phase 3.1).
-      const order = STAGES.map((x) => x.id);
-      const pre = (st) => ['young', 'middle'].includes(prof.onsetStage) && order.indexOf(st) < order.indexOf(prof.onsetStage);
-      for (const [st, n] of Object.entries(STAGE_TARGET)) {
-        const want = pre(st) ? (PRE_ONSET_TARGET[st] ?? n) : n;
+      // Before an adult onset the stages are shorter (Phase 3.1); after a late one, part of its stage moves on (Phase 4).
+      for (const [st, want] of Object.entries(stageTargets(prof))) {
         assert.ok((count[st] ?? 0) >= want, `${p.id} seed ${seed} ${st}: ${count[st]}`);
       }
       // The onset, then (for an adult onset) home and work, then 나만의 방법.

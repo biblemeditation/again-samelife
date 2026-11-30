@@ -1,5 +1,5 @@
 // Story arcs that start in childhood or school. Every scene fits every protagonist (some have a disability from birth).
-import { arc, step, scene, go, end, pass, gate } from './arc-kit.js';
+import { arc, step, scene, go, end, pass, gate, marked } from './arc-kit.js';
 
 export const EARLY_ARCS = [
   arc('dog', '강아지', [
@@ -161,18 +161,18 @@ export const EARLY_ARCS = [
     ]) }),
     step('young', {
       dev: scene('scene-office', '첫 개발 일', '스타트업에서 개발자를 찾아요.', [
-        go('join', '입사하기', { dream: 2, health: -1 }, '첫 월급으로 노트북을 바꿨어요. 야근이 잦아 늘 피곤했어요.', 'builder'),
-        gate('flex', '유연 근무로 일하기', 'work', 4, '회사에 유연 근무 제도가 없어요', { dream: 1, independence: 1 }, '내 리듬에 맞춰 일하며 실력을 마음껏 냈어요.', { path: 'builder' }),
+        marked(go('join', '입사하기', { dream: 2, health: -1 }, '첫 월급으로 노트북을 바꿨어요. 야근이 잦아 늘 피곤했어요.', 'builder'), 'job'),
+        marked(gate('flex', '유연 근무로 일하기', 'work', 4, '회사에 유연 근무 제도가 없어요', { dream: 1, independence: 1 }, '내 리듬에 맞춰 일하며 실력을 마음껏 냈어요.', { path: 'builder' }), 'job'),
       ]),
       paused: scene('scene-office', '다시 떠오른 코딩', '일하다 보니 반복 작업을 줄일 방법이 필요해요. 예전에 배운 코딩이 떠올라요.', [
         go('relearn', '다시 배우기', { dream: 1, health: -1 }, '퇴근 후 온라인 강의를 들었어요.', 'builder'),
         go('leave', '지금 일에 집중하기', { health: 1 }, '익숙한 방식으로 일했어요.', 'user'),
-      ]),
+      ], { marks: ['job'] }),
     }),
     step('middle', {
       builder: scene('scene-office', '모두를 위한 앱', '누구나 쓸 수 있는 앱을 만들자는 제안이 왔어요.', [
         end('build', '접근성을 갖춘 앱 만들기', { dream: 1 }, '화면 읽기와 큰 글씨를 지원하는 앱을 냈어요.', '모두가 쓰는 앱을 만들었어요', ['advocate']),
-        end('lead', '팀을 이끌기', { independence: 1, relation: -1 }, '개발팀장이 됐어요. 책임이 무거웠어요.', '개발팀을 이끌었어요'),
+        marked(end('lead', '팀을 이끌기', { independence: 1, relation: -1 }, '개발팀장이 됐어요. 책임이 무거웠어요.', '개발팀을 이끌었어요'), 'lead'),
       ]),
       user: scene('scene-school', '코딩 교실', '동네 아이들에게 코딩을 가르쳐 달래요.', [
         end('teach', '가르치기', { relation: 1 }, '아이들의 첫 게임을 함께 만들었어요.', '아이들에게 코딩을 가르쳤어요'),

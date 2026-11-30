@@ -27,6 +27,15 @@ export function validateEvent(e, facts = FACTS) {
   if (e.domain && !DOMAINS.includes(e.domain)) errors.push(`${at}: bad domain ${e.domain}`);
   if (e.factId && !facts[e.factId]) errors.push(`${at}: unknown fact ${e.factId}`);
   if (e.kind === 'society' && (!e.domain || !e.factId)) errors.push(`${at}: society events need domain and factId`);
+  // Phase 4: an age hint, life marks, and a person's own wording (src/life/marks.js, src/life/state.js forType).
+  if (e.near != null && !(Number.isInteger(e.near) && e.near >= 0 && e.near < 85)) errors.push(`${at}: bad near ${e.near}`);
+  for (const key of ['marks', 'unless']) if (e[key] && !(Array.isArray(e[key]) && e[key].every((m) => typeof m === 'string' && m))) errors.push(`${at}: bad ${key}`);
+  if (e.unless && e.arc && e.arc.step > 1) errors.push(`${at}: only a story's first scene can give way (unless)`);
+  for (const [type, own] of Object.entries(e.byType ?? {})) {
+    if (!TYPES.includes(type) || type === 'all') errors.push(`${at}: byType has bad type ${type}`);
+    if (own.text != null && (typeof own.text !== 'string' || !own.text)) errors.push(`${at}.${type}: bad text`);
+    for (const id of Object.keys(own.labels ?? {})) if (!(e.choices ?? []).some((c) => c.id === id)) errors.push(`${at}.${type}: label for unknown choice ${id}`);
+  }
   if (e.special) {
     if (!SPECIALS.includes(e.special)) errors.push(`${at}: bad special ${e.special}`);
     for (const o of ['success', 'fail', 'skip']) {

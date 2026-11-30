@@ -1,5 +1,5 @@
 // Turning points: the onset (one plain line), the person's own way of doing things, and one big event.
-const onset = (id, type, key, stage, title, text, choices) => ({ id, stage, kind: 'onset', types: [type], onset: key, speaker: 'self', art: 'scene-hospital', title, text, choices });
+const onset = (id, type, key, stage, title, text, choices, extra = {}) => ({ id, stage, kind: 'onset', types: [type], onset: key, speaker: 'self', art: 'scene-hospital', title, text, choices, ...extra });
 const c = (id, label, effects, result) => ({ id, label, effects, result });
 const OUTCOMES_ADAPT = { success: { effects: { independence: 1, dream: 1 }, result: '나만의 방법이 생겼어요. 익숙해지니 할 수 있는 일이 늘었어요.' }, fail: { effects: {}, result: '' }, skip: { effects: {}, result: '' } };
 const big = (id, type, special, domain, factId, art, title, text, success, fail) => ({
@@ -23,7 +23,7 @@ export const SPECIAL_EVENTS = [
   onset('onset-mobility-accident', 'mobility', 'accident', 'young', '퇴근길', '퇴근길 교통사고로 척수를 다쳤어요. 이제 휠체어를 타요.', [
     c('rehab', '재활 운동 시작하기', { health: 1 }, '팔 힘을 기르며 휠체어 다루는 법을 익혔어요.'),
     c('choose', '나에게 맞는 휠체어 고르기', { independence: 1 }, '가볍고 잘 굴러가는 휠체어를 골랐어요.'),
-  ]),
+  ], { marks: ['job'] }), // 퇴근길: the person was working
   onset('onset-mobility-disease', 'mobility', 'disease', 'middle', '다리에 힘이 빠져요', '척수 질환으로 다리에 힘이 점점 빠졌어요. 휠체어를 쓰기로 했어요.', [
     c('rehab', '재활 운동 시작하기', { health: 1 }, '꾸준한 운동으로 몸의 균형을 다시 잡았어요.'),
     c('home', '집 안 문턱부터 없애기', { independence: 1 }, '문턱 세 개를 없애니 집 안이 다시 내 공간이 됐어요.'),

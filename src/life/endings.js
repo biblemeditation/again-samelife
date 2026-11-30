@@ -1,5 +1,6 @@
 // How a life ends, and which doors society kept closed along the way.
 import { clampLevel } from './society.js';
+import { forType } from './state.js';
 
 export function endingFor(life, endings) {
   return endings.find((e) => !e.when || e.when(life.gauges, life.flags, life)) ?? endings[endings.length - 1];
@@ -10,7 +11,7 @@ export function closedDoors(life, events) {
   const doors = [];
   for (const h of life.history) {
     if (!h.locked?.length) continue;
-    const event = events.find((e) => e.id === h.eventId);
+    const event = forType(events.find((e) => e.id === h.eventId), life.profile?.typeId);
     for (const id of h.locked) {
       const c = event?.choices?.find((x) => x.id === id);
       if (c) doors.push({ eventId: h.eventId, choiceId: id, choiceLabel: c.label, reason: c.locked ?? '지금은 고를 수 없어요', domain: c.requires?.domain ?? event.domain ?? null, min: c.requires?.min ?? null });
@@ -58,7 +59,7 @@ export function domainMet(life, domain, events) {
 export function openDoors(life, events) {
   const doors = [];
   for (const h of life.history) {
-    const event = events.find((e) => e.id === h.eventId);
+    const event = forType(events.find((e) => e.id === h.eventId), life.profile?.typeId);
     for (const c of event?.choices ?? []) {
       if (c.requires && !(h.locked ?? []).includes(c.id)) doors.push({ eventId: h.eventId, choiceLabel: c.label });
     }

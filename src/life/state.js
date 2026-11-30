@@ -10,7 +10,14 @@ export function newLife(profile, schedule, society) {
 }
 
 export const isOver = (life) => life.index >= life.schedule.length;
-export const currentEvent = (life, eventById) => (isOver(life) ? null : eventById(life.schedule[life.index]));
+/** This event in this person's words: `byType[typeId]` can give its own situation text and choice labels; rules stay the same. */
+export function forType(event, typeId) {
+  const own = event?.byType?.[typeId];
+  if (!own) return event;
+  return { ...event, text: own.text ?? event.text, choices: (event.choices ?? []).map((c) => (own.labels?.[c.id] ? { ...c, label: own.labels[c.id] } : c)) };
+}
+
+export const currentEvent = (life, eventById) => (isOver(life) ? null : forType(eventById(life.schedule[life.index]), life.profile?.typeId));
 
 export function resolveEvent(event, society) {
   const b = event.domain ? band(society[event.domain], event.highAt) : 'low';
