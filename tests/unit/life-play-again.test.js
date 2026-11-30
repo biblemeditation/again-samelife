@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { LIFE } from '../../src/content/life/index.js';
 import { DRIFT_RULES } from '../../src/content/life/drift.js';
 import { applyDrift } from '../../src/life/moments.js';
-import { summaryFor } from '../../src/life/endings.js';
+import { summaryFor, stageDoors, recordFrom } from '../../src/life/endings.js';
+import { eventById } from '../../src/content/life/index.js';
+import { ARCS_BY_ID } from '../../src/content/life/arcs.js';
+import { FACTS } from '../../src/content/facts.js';
 import { simulatePeople } from '../support/simulate.js';
 
 const ROWS = simulatePeople(800);
@@ -59,4 +62,31 @@ test('문이 닫혔던 삶 speaks differently when some doors did open', () => {
   assert.match(summaryFor(closed, some), /열린 문도/);
   const dream = LIFE.endings.find((e) => e.id === 'dream');
   assert.equal(summaryFor(dream, some), dream.summary);
+});
+
+test('each stage has a question, and its answer counts the doors it met: closed and opened', () => {
+  const r = ROWS.find((x) => x.lives[0].history.some((h) => h.locked?.length));
+  const l = r.lives[0];
+  const all = ['child', 'school', 'teen', 'young', 'middle', 'old'].map((s) => stageDoors(l, s, eventById));
+  assert.equal(all.reduce((n, d) => n + d.closed, 0), l.history.reduce((n, h) => n + (h.locked?.length ?? 0), 0));
+  assert.equal(all.reduce((n, d) => n + d.opened, 0), l.history.reduce((n, h) => n + (h.opened?.length ?? 0), 0));
+});
+
+test('a life leaves its mark in the record book: who was met, how stories ended, which doors opened', () => {
+  const r = ROWS.find((x) => x.lives[1].history.some((h) => h.opened?.length) && Object.values(x.lives[1].arcs).some((a) => a.ended));
+  const rec = recordFrom(r.lives[1], ARCS_BY_ID);
+  assert.deepEqual(rec.met, [r.type]);
+  assert.ok(rec.stories.length >= 1 && rec.stories.every((s) => /^[a-z]+:.+/.test(s)), rec.stories.join(' | '));
+  assert.ok(rec.doors.length >= 1 && rec.doors.every((d) => d.includes('.')));
+});
+
+test('a few facts can be guessed first: three options, one of them the real figure', () => {
+  const guessable = Object.values(FACTS).filter((f) => f.guess);
+  assert.ok(guessable.length >= 6, `${guessable.length}`);
+  for (const f of guessable) {
+    assert.ok(f.guess.question.endsWith('?'), f.id);
+    assert.equal(f.guess.options.length, 3, f.id);
+    assert.ok(Number.isInteger(f.guess.answer) && f.guess.answer >= 0 && f.guess.answer < 3, f.id);
+    assert.ok(LIFE.events.some((e) => e.factId === f.id), `${f.id} is behind some scene`);
+  }
 });

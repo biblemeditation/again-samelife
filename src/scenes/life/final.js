@@ -8,11 +8,12 @@ import { ENDINGS } from '../../content/life/endings.js';
 import { POLICIES } from '../../content/life/policies.js';
 import { protagonistById } from '../../content/life/protagonists.js';
 import { DOMAINS, DOMAIN_LABELS } from '../../life/society.js';
-import { endingFor, closedDoors, openDoorCount, doorChanges, lifeChanged, summaryFor } from '../../life/endings.js';
+import { endingFor, closedDoors, openDoorCount, doorChanges, lifeChanged, summaryFor, recordFrom } from '../../life/endings.js';
+import { ARCS_BY_ID } from '../../content/life/arcs.js';
 import { getRun, clearRun } from '../../run.js';
 import { button, factCard } from '../../ui/widgets.js';
 import { pledgeSection, closingLines } from '../../ui/pledge.js';
-import { gaugeList, storyList } from './ending.js';
+import { gaugeList, storyList, recordBook } from './ending.js';
 
 const C = COPY.final;
 
@@ -50,6 +51,7 @@ export function finalScene(ctx) {
   if (!first || !second) { queueMicrotask(() => ctx.go('title')); return undefined; }
   const person = protagonistById(run.profile.typeId);
   ctx.store.addEnding(endingFor(second, ENDINGS).id);
+  ctx.store.addRecord(recordFrom(second, ARCS_BY_ID));
   ctx.setTitle(C.eyebrow);
   const chosen = run.policies.map((id) => POLICIES.find((p) => p.id === id)).filter(Boolean);
   const helpedCount = new Set(chosen.flatMap((p) => p.helps)).size;
@@ -78,6 +80,12 @@ export function finalScene(ctx) {
         : h('p', { class: 'muted', text: C.noChange }),
       raised.length ? h('p', { class: 'small' }, raised.map((d) => `${DOMAIN_LABELS[d]} ${first.society[d]} → ${second.society[d]}`).join(' · ')) : null,
       helpedCount ? h('p', { class: 'final__count' }, h('strong', { text: `${C.helped}: ` }), [...new Set(chosen.flatMap((p) => p.helps))].join(', ')) : null),
+    // 생각 나누기 (spec Phase 5.5): for a class or a group; nothing typed or saved.
+    h('details', { class: 'discuss panel stack' },
+      h('summary', { text: C.discussTitle }),
+      h('p', { class: 'small muted', text: C.discussNote }),
+      h('ol', { class: 'discuss__list' }, C.discuss.map((q) => h('li', { text: q })))),
+    recordBook(ctx.store.progress, endingFor(second, ENDINGS).id),
     h('p', { class: 'lead', text: COPY.epilogue.diversity }),
     h('div', { class: 'facts' }, ['who-1in6', 'kr-acquired'].map((id) => factCard(FACTS[id]))),
     pledgeSection(ctx, { changes, helpedCount }),

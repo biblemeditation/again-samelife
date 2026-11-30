@@ -60,8 +60,12 @@ export function safeStorage(win = globalThis) {
   };
 }
 
+/** 기록장: the people met, how stories ended ('arcId:ending'), the doors opened ('eventId.choiceId'). */
+const RECORD_KEYS = ['met', 'stories', 'doors'];
+const emptyRecord = () => ({ met: [], stories: [], doors: [] });
+
 function freshProgress(seed) {
-  return { seed, endingsSeen: [], pledge: null };
+  return { seed, endingsSeen: [], pledge: null, record: emptyRecord() };
 }
 
 function readKey(storage, key) {
@@ -99,6 +103,9 @@ function sanitizeProgress(saved, fallbackSeed) {
   if (Number.isInteger(saved.seed) && saved.seed >= 0) p.seed = saved.seed;
   if (Array.isArray(saved.endingsSeen)) p.endingsSeen = [...new Set(saved.endingsSeen.filter((e) => typeof e === 'string'))];
   if (typeof saved.pledge === 'string') p.pledge = saved.pledge;
+  // Saved before the record book: it starts empty. Only strings are kept, once each.
+  const r = saved.record;
+  if (r && typeof r === 'object') for (const k of RECORD_KEYS) if (Array.isArray(r[k])) p.record[k] = [...new Set(r[k].filter((x) => typeof x === 'string'))];
   return p;
 }
 
@@ -130,6 +137,11 @@ export function createStore({ storage = safeStorage(), seed } = {}) {
       if (!progress.endingsSeen.includes(id)) progress.endingsSeen.push(id);
       persist();
     },
+    /** Adds to the record book; what is already there stays once. */
+    addRecord(entry = {}) {
+      for (const k of RECORD_KEYS) for (const x of entry[k] ?? []) if (typeof x === 'string' && !progress.record[k].includes(x)) progress.record[k].push(x);
+      persist();
+    },
     setPledge(id) {
       progress.pledge = id;
       persist();
@@ -142,7 +154,7 @@ export function createStore({ storage = safeStorage(), seed } = {}) {
       persist();
     },
     resetProgress(newSeed = randomSeed()) {
-      progress = { ...freshProgress(newSeed), endingsSeen: progress.endingsSeen };
+      progress = { ...freshProgress(newSeed), endingsSeen: progress.endingsSeen, record: progress.record };
       persist();
     },
     subscribe(fn) {

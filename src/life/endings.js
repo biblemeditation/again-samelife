@@ -1,6 +1,29 @@
 // How a life ends, and which doors society kept closed along the way.
 import { clampLevel } from './society.js';
 import { forType } from './state.js';
+import { lifeTimeline } from './timeline.js';
+
+/** The doors a life met in one stage: { closed, opened } (이 시기의 물음's answer). */
+export function stageDoors(life, stageId, eventById) {
+  const line = lifeTimeline(life.profile, life.schedule, eventById);
+  let closed = 0;
+  let opened = 0;
+  life.history.forEach((h, i) => {
+    if (line[i]?.stage !== stageId) return;
+    closed += h.locked?.length ?? 0;
+    opened += h.opened?.length ?? 0;
+  });
+  return { closed, opened };
+}
+
+/** What a life adds to the record book: the person, the stories that ended ('arcId:ending'), the doors opened. */
+export function recordFrom(life, arcsById) {
+  return {
+    met: [life.profile.typeId],
+    stories: Object.entries(life.arcs ?? {}).filter(([id, s]) => s.ended && arcsById[id]).map(([id, s]) => `${id}:${s.ending}`),
+    doors: life.history.flatMap((h) => (h.opened ?? []).map((c) => `${h.eventId}.${c}`)),
+  };
+}
 
 /** The ending's words for this life: an ending can say something else once some doors opened (`summaryOpened`). */
 export function summaryFor(ending, life) {

@@ -52,6 +52,7 @@ export const FACTS = {
     year: 2025,
     url: 'https://magazine.hankyung.com/job-joy/article/202501237182d',
     basis: '보도 기준',
+    guess: { question: '점자를 쓸 수 있다고 답한 시각장애인은 몇 %쯤일까요?', options: ['약 15%', '약 50%', '약 85%'], answer: 0 },
   },
   'blind-share': {
     id: 'blind-share',
@@ -69,6 +70,7 @@ export const FACTS = {
     source: '국토교통부, 2024년도 교통약자 이동편의 실태조사',
     year: 2025,
     url: MOLIT_2024_MOBILITY,
+    guess: { question: '전국 시내버스 중 휠체어로 탈 수 있는 저상버스는 몇 %쯤일까요?', options: ['약 15%', '약 45%', '약 75%'], answer: 1 },
   },
   'mobility-impaired': {
     id: 'mobility-impaired',
@@ -125,6 +127,7 @@ export const FACTS = {
     source: '한국장애인고용공단, 2024년 하반기 장애인경제활동실태조사; 장애 빅데이터 플랫폼',
     year: 2025,
     url: 'https://www.kead.or.kr/bbs/bodo/bbsView.do?bbsCnId=206203&menuId=MENU0893',
+    guess: { question: '전체 인구의 고용률은 63.3%예요. 장애인 고용률은 몇 %쯤일까요?', options: ['약 15%', '약 35%', '약 55%'], answer: 1 },
   },
   'kr-quota': {
     id: 'kr-quota',
@@ -160,6 +163,7 @@ export const FACTS = {
     year: 2024,
     url: 'https://biz.newdaily.co.kr/site/data/html/2024/04/30/2024043000086.html',
     basis: '보도 기준',
+    guess: { question: '장애인 중 혼자 사는 사람은 몇 명 중 1명쯤일까요?', options: ['10명 중 1명', '4명 중 1명', '2명 중 1명'], answer: 1 },
   },
   'kr-income': {
     id: 'kr-income',
@@ -169,6 +173,7 @@ export const FACTS = {
     year: 2024,
     url: 'https://www.etoday.co.kr/news/view/2355528',
     basis: '보도 기준',
+    guess: { question: '장애인 가구의 소득은 전체 가구 평균의 몇 %쯤일까요?', options: ['약 40%', '약 60%', '약 90%'], answer: 1 },
   },
   'kr-transit-discrimination': {
     id: 'kr-transit-discrimination',
@@ -178,6 +183,7 @@ export const FACTS = {
     year: 2023,
     url: 'https://www.newsis.com/view/NISX20230224_0002205365',
     basis: '보도 기준',
+    guess: { question: '이동과 대중교통 이용에서 차별을 겪었다는 장애인은 몇 %쯤일까요?', options: ['약 20%', '약 40%', '약 60%'], answer: 2 },
   },
   'who-early-death': {
     id: 'who-early-death',
@@ -186,6 +192,7 @@ export const FACTS = {
     source: 'WHO 보도자료, Health inequities lead to early death in many persons with disabilities',
     year: 2022,
     url: 'https://www.who.int/news/item/02-12-2022-health-inequities-lead-to-early-death-in-many-persons-with-disabilities',
+    guess: { question: '건강 불평등 때문에 장애인은 최대 몇 년 일찍 사망할 위험이 있을까요?', options: ['최대 2년', '최대 10년', '최대 20년'], answer: 2 },
   },
   'registered-vs-who': {
     id: 'registered-vs-who',

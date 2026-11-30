@@ -28,6 +28,8 @@ async function beginLife(page) {
 /** One keyboard step: continue, skip a special, or take the first open choice. */
 async function step(page) {
   const p = await phase(page);
+  // A fact to guess first (Phase 5.6): see it straight away.
+  if (p === 'outcome' && (await page.locator('.guess').count())) await press(page, page.getByRole('button', { name: '바로 볼게요' }));
   if (p === 'transition' || p === 'outcome' || p === 'recap') await press(page, page.locator('.life-main').getByRole('button', { name: '계속' }));
   else if (p === 'special') await press(page, page.getByRole('button', { name: '이 장면 건너뛰기' }));
   else await press(page, page.locator('.life-choice:not([aria-disabled="true"])').first());
@@ -117,6 +119,7 @@ test('gauge change is shown as text', async () => {
     await page.waitForFunction((n) => /지금 \d+/.test(document.getElementById('live-polite').textContent) && document.getElementById('live-polite').textContent.includes(n), name);
     const meter = page.getByRole('meter', { name, exact: true });
     assert.match(await meter.getAttribute('aria-valuetext'), /^10 중 \d+$/);
+    if (await page.locator('.guess').count()) await press(page, page.getByRole('button', { name: '바로 볼게요' }));
     await press(page, page.locator('.life-main').getByRole('button', { name: '계속' }));
     assert.deepEqual(await page.$$eval('.gauge__pop', (els) => els.map((e) => e.textContent).filter(Boolean)), [], 'old +1 pops are cleared');
   } finally {

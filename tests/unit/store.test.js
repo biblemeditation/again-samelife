@@ -20,7 +20,7 @@ test('store persists settings, endings and pledge', () => {
   a.setPledge('ask');
   const b = createStore({ storage });
   assert.equal(b.settings.textSize, 'l');
-  assert.deepEqual(b.progress, { seed: 5, endingsSeen: ['dream'], pledge: 'ask' });
+  assert.deepEqual(b.progress, { seed: 5, endingsSeen: ['dream'], pledge: 'ask', record: { met: [], stories: [], doors: [] } });
 });
 
 test('endingsSeen persists and dedupes', () => {
@@ -84,7 +84,7 @@ test('resetProgress keeps settings and the ending gallery', () => {
   s.setPledge('ask');
   s.resetProgress(99);
   assert.equal(s.settings.contrast, 'high');
-  assert.deepEqual(s.progress, { seed: 99, endingsSeen: ['quiet'], pledge: null });
+  assert.deepEqual(s.progress, { seed: 99, endingsSeen: ['quiet'], pledge: null, record: { met: [], stories: [], doors: [] } });
 });
 
 test('subscribe notifies on setting change and unsubscribes', () => {
@@ -115,4 +115,27 @@ test('advanceSeed moves to a new seed and keeps the gallery and pledge', () => {
   assert.equal(store.progress.pledge, 'ask');
   store.advanceSeed();
   assert.notEqual(store.progress.seed, 99);
+});
+
+test('the record book keeps the people met, story endings and doors opened, once each, across visits', () => {
+  const storage = memoryStorage();
+  const a = createStore({ storage, seed: 1 });
+  a.addRecord({ met: ['sight'], stories: ['dog:콩이와 끝까지 함께했어요'], doors: ['soc-young-bus.lowfloor'] });
+  a.addRecord({ met: ['sight', 'hearing'], stories: ['dog:콩이와 끝까지 함께했어요'], doors: [] });
+  assert.deepEqual(createStore({ storage }).progress.record, { met: ['sight', 'hearing'], stories: ['dog:콩이와 끝까지 함께했어요'], doors: ['soc-young-bus.lowfloor'] });
+});
+
+test('progress saved before the record book still loads, with an empty record book; bad entries are dropped', () => {
+  const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ progress: { seed: 3, endingsSeen: ['dream'], pledge: null } }) });
+  assert.deepEqual(createStore({ storage }).progress.record, { met: [], stories: [], doors: [] });
+  const bad = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ progress: { seed: 3, endingsSeen: [], record: { met: ['sight', 7, null], stories: 'x', doors: [['a']] } } }) });
+  assert.deepEqual(createStore({ storage: bad }).progress.record, { met: ['sight'], stories: [], doors: [] });
+});
+
+test('a new life or a fresh start keeps the record book', () => {
+  const s = createStore({ storage: memoryStorage(), seed: 1 });
+  s.addRecord({ met: ['develop'] });
+  s.advanceSeed(5);
+  s.resetProgress(9);
+  assert.deepEqual(s.progress.record.met, ['develop']);
 });

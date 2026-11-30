@@ -32,6 +32,8 @@ async function liveByKeyboard(page, scanned) {
     if (await page.locator('.scene--ending, .scene--final').count()) return;
     const p = await phase(page);
     if (!scanned.has(p)) { scanned.add(p); assert.deepEqual(await runAxe(page, { exclude: BARRIER }), [], `play: ${p}`); }
+    // A fact to guess first (Phase 5.6): see it straight away.
+    if (p === 'outcome' && (await page.locator('.guess').count())) await tabPress(page, byName('바로 볼게요'));
     if (p === 'transition' || p === 'outcome' || p === 'recap') await tabPress(page, byName('계속'));
     else if (p === 'special') await tabPress(page, byName('이 장면 건너뛰기'));
     else await tabPress(page, OPEN_CHOICE);
@@ -100,6 +102,8 @@ test('no horizontal overflow at 360px with large text', async () => {
       const p = await phase(page);
       if (p === 'event' && !sawLocked && (await page.locator('.life-choice[aria-disabled="true"]').count())) { sawLocked = true; await fits('locked choice'); }
       if (p === 'outcome' && !sawOutcome) { sawOutcome = true; await fits('outcome'); }
+      // A fact to guess first (Phase 5.6): see it straight away.
+      if (p === 'outcome' && (await page.locator('.guess').count())) await page.getByRole('button', { name: '바로 볼게요' }).click();
       if (p === 'transition' || p === 'outcome' || p === 'recap') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
       else if (p === 'special') { await fits('special'); await page.getByRole('button', { name: '이 장면 건너뛰기' }).click(); }
       else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
@@ -112,6 +116,8 @@ test('no horizontal overflow at 360px with large text', async () => {
     await page.getByRole('button', { name: '같은 삶 다시 살기' }).click();
     for (let i = 0; i < 200 && !(await page.locator('.scene--final').count()); i++) {
       const p = await phase(page);
+      // A fact to guess first (Phase 5.6): see it straight away.
+      if (p === 'outcome' && (await page.locator('.guess').count())) await page.getByRole('button', { name: '바로 볼게요' }).click();
       if (p === 'transition' || p === 'outcome' || p === 'recap') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
       else if (p === 'special') await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
       else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
@@ -135,6 +141,8 @@ test('works with storage blocked', async () => {
     await page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }).click();
     for (let i = 0; i < 200 && !(await page.locator('.scene--ending').count()); i++) {
       const p = await phase(page);
+      // A fact to guess first (Phase 5.6): see it straight away.
+      if (p === 'outcome' && (await page.locator('.guess').count())) await page.getByRole('button', { name: '바로 볼게요' }).click();
       if (p === 'transition' || p === 'outcome' || p === 'recap') await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
       else if (p === 'special') await page.getByRole('button', { name: '이 장면 건너뛰기' }).click();
       else await page.locator('.life-choice:not([aria-disabled="true"])').first().click();
