@@ -17,6 +17,7 @@ import { endingScene } from './scenes/life/ending.js';
 import { societyScene } from './scenes/life/society.js';
 import { finalScene } from './scenes/life/final.js';
 import { singleEventScene } from './scenes/life/single.js';
+import { teaserScene } from './scenes/life/teaser.js';
 
 function boot() {
   document.documentElement.lang = 'ko';
@@ -33,6 +34,7 @@ function boot() {
       title: titleScene,
       prologue: prologueScene,
       draw: drawScene,
+      teaser: teaserScene,
       play: playScene,
       ending: endingScene,
       society: societyScene,

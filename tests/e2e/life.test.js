@@ -21,6 +21,7 @@ async function beginLife(page) {
   await page.waitForSelector('.birth');
   await press(page, page.getByRole('button', { name: /^O/ }));
   await press(page, page.getByRole('button', { name: '삶 시작하기' }));
+  await press(page, page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }));
   await page.waitForSelector('.life-main');
 }
 
@@ -48,6 +49,7 @@ test('first life by keyboard reaches an ending', async () => {
     await press(page, page.getByRole('button', { name: /^O/ }));
     assert.equal(await page.getAttribute('.ox button[aria-pressed="true"]', 'data-answer'), 'o');
     await press(page, page.getByRole('button', { name: '삶 시작하기' }));
+    await press(page, page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }));
     await page.waitForSelector('.life-main');
 
     const seen = new Set();
@@ -134,7 +136,9 @@ async function playToEnd(page, { onEvent } = {}) {
     if (p === 'transition') drifts += await page.locator('.drift__line').count();
     if (p === 'transition' || p === 'recap') repeated.push(...(await page.$$eval('.replay__item .replay__text .muted', (els) => els.map((e) => e.textContent.replace(/ · $/, '').trim()))));
     if (p === 'event' || p === 'special') {
-      if (!(await page.locator('.life-event--gauge').count())) titles.push((await page.textContent('.life-event h2')).trim());
+      // 나만의 방법 carries its heading in the scene below the card (Phase 5.7), so take the first heading in the play area.
+      // "한결 씨의 방법: …" names the same scene as its title "나만의 방법: …", which the life-2 recap lists.
+      if (!(await page.locator('.life-event--gauge').count())) titles.push((await page.locator('.life-main h2').first().textContent()).trim().replace(/^\S+ 씨의 방법: /, '나만의 방법: '));
       if (onEvent) await onEvent(p);
     }
     await step(page);
@@ -382,7 +386,8 @@ test('a gauge moment names its cause', async () => {
     assert.match((await page.textContent('.life-event--gauge .eyebrow')).trim(), /^지금의 나 · (건강이|관계가|자립이|꿈이) (많이 낮아요|아주 (좋아요|높아요|커요))$/);
     assert.deepEqual(await runAxe(page), []);
     await press(page, page.locator('.life-choice:not([aria-disabled="true"])').first());
-    assert.equal(await phase(page), 'outcome');
+    // Its result has a screen of its own when it brings a fact for the first time, otherwise it tops the next screen (Phase 5a).
+    assert.ok((await phase(page)) === 'outcome' || (await page.locator('.life-after').count()) > 0);
   } finally {
     await game.close();
   }

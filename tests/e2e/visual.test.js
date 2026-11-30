@@ -14,7 +14,7 @@ test('title hero art is decorative', async () => {
   try {
     assert.equal(await game.page.locator('.title__hero svg[aria-hidden="true"]').count(), 1);
     assert.equal(await game.page.locator('[aria-label*="하루"]').count(), 0, 'no day-game wording on the title');
-    assert.match(await game.page.textContent('.title__cta'), /약 30분/);
+    assert.match(await game.page.textContent('.title__cta'), /약 20분/);
     await game.page.screenshot({ path: path.join(SHOTS, 'title-desktop.png'), fullPage: true });
   } finally {
     await game.close();
@@ -32,6 +32,7 @@ test('birth card portrait is labelled; scene art is decorative', async () => {
     assert.match(await portrait.getAttribute('aria-label'), /서지우/);
     await page.screenshot({ path: path.join(SHOTS, 'birth-desktop.png'), fullPage: true });
     await page.getByRole('button', { name: '삶 시작하기' }).click();
+    await page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }).click();
     await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
     assert.equal(await page.locator('.life-event__art svg').getAttribute('aria-hidden'), 'true');
     assert.equal(await page.locator('.life-head__avatar svg').getAttribute('aria-hidden'), 'true');
@@ -52,6 +53,7 @@ test('phone-width screenshots for review', async () => {
       await page.waitForSelector('.birth');
       await page.screenshot({ path: path.join(SHOTS, `draw-phone-${theme}.png`), fullPage: true });
       await page.getByRole('button', { name: '삶 시작하기' }).click();
+      await page.getByRole('button', { name: '이 사람의 삶을 처음부터 살아 볼게요' }).click();
       await page.locator('.life-main').getByRole('button', { name: '계속' }).click();
       await page.screenshot({ path: path.join(SHOTS, `play-phone-${theme}.png`), fullPage: true });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
